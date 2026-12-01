@@ -90,6 +90,8 @@ services:
       - LIMITER_REMOVE_YUBIKEY
       - LIMITER_UPGRADE_ACCOUNT
       - LIMITER_GET_REPORT
+      - LIMITER_GET_KDF
+      - LIMITER_CHANGE_MASTER_PASSWORD
     ports:
       - 8080:80
     volumes:
