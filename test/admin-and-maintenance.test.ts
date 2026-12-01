@@ -361,6 +361,81 @@ describe("administration interface", () => {
 		expect(Number(user?.max_passwords)).toBe(config.account.maxPasswords);
 	});
 
+	test("shows each account's security and second factors without revealing backup codes", async () => {
+		await fixture.database.createUser("upgradeduser", "upgraded@example.com", "unused", 1_000, "$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0c2FsdA");
+		await fixture.database.createUser("legacyuser", "legacy@example.com", "unused", 1_000);
+		await fixture.database.enableTwoFactor("upgradeduser", "A".repeat(20), "4k7m9qx2h3vd;8n2p5r7t9w3y");
+		await fixture.database.updateYubiKeys("upgradeduser", "cccccbhkevgl");
+		await fixture.database.addWebauthnCredential("upgradeduser", {
+			hash: "a".repeat(64),
+			id: "credential",
+			publicKey: "key",
+			signCount: 0,
+			transports: "usb",
+			name: "Desk key",
+		});
+		const { cookie } = await fixture.adminSession();
+
+		const html = await (await fixture.app.handle(new Request("http://passky.test/?section=accounts&perPage=25", { headers: { cookie } }))).text();
+
+		expect(html).toContain("Upgraded accounts");
+		expect(html).toContain("1 of 2");
+		expect(html).toContain('<span class="badge success">Upgraded</span>');
+		expect(html).toContain('<span class="badge">Legacy</span>');
+		expect(html).toContain("2FA: Authenticator app, 1 YubiKey, 1 security key");
+		expect(html).toContain("2FA: None");
+		expect(html).toContain("2 left");
+		expect(html).not.toContain("4k7m9qx2h3vd");
+		expect(html).toContain("Remove every second factor");
+	});
+
+	test("removing second factors also removes security keys", async () => {
+		await fixture.createAccount();
+		await fixture.database.enableTwoFactor("testuser", "A".repeat(20), "4k7m9qx2h3vd");
+		await fixture.database.addWebauthnCredential("testuser", {
+			hash: "b".repeat(64),
+			id: "credential",
+			publicKey: "key",
+			signCount: 0,
+			transports: "usb",
+			name: "Desk key",
+		});
+		const { cookie, csrf } = await fixture.adminSession();
+
+		await fixture.adminPost("/admin/accounts/testuser", cookie, { csrf, email: "testuser@example.com", max_passwords: "1000", disable2fa: "true" });
+
+		expect(await fixture.database.hasWebauthnCredentials("testuser")).toBe(false);
+		expect((await fixture.database.findUser("testuser"))?.["2fa_secret"]).toBeNull();
+	});
+
+	test("shows account security and sharing numbers on the overview", async () => {
+		await fixture.database.createUser("ownerone", "owner@example.com", "unused", 1_000, "$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0c2FsdA");
+		await fixture.database.createUser("memberone", "member@example.com", "unused", 1_000);
+		await fixture.database.createUser("guestone", "guest@example.com", "unused", 1_000);
+		await fixture.database.sharing.createIdentity("ownerone", "bundle", "signature", "secrets");
+		await fixture.database.sharing.createFolder(
+			{ folderId: "f".repeat(22), owner: "ownerone", manifest: "manifest", revision: 1, epoch: 1, name: "name", createdAt: 1, updatedAt: 1 },
+			[
+				{ username: "ownerone", role: "owner" },
+				{ username: "memberone", role: "editor", grant: "grant" },
+				{ username: "guestone", role: "viewer", grant: "grant" },
+			],
+		);
+		await fixture.database.sharing.accept("f".repeat(22), "memberone");
+		await fixture.database.sharing.insertItem("f".repeat(22), 1, { uid: "i".repeat(22), item: "item", author: "ownerone" });
+		const { cookie } = await fixture.adminSession();
+
+		const html = await (await fixture.app.handle(new Request("http://passky.test/?section=overview", { headers: { cookie } }))).text();
+
+		expect(html).toContain("Account security");
+		expect(html).toContain("Not upgraded yet");
+		expect(html).toMatch(/Accounts with sharing<\/span><strong>1</);
+		expect(html).toMatch(/Shared folders<\/span><strong>1</);
+		expect(html).toMatch(/People added to folders<\/span><strong>1</);
+		expect(html).toMatch(/Open invitations<\/span><strong>1</);
+		expect(html).toMatch(/Shared items<\/span><strong>1</);
+	});
+
 	test("creates and deletes licenses through CSRF-protected routes", async () => {
 		const { cookie, csrf } = await fixture.adminSession();
 

@@ -58,6 +58,13 @@ const dynamicRoutes: Array<[RegExp, string]> = [
 	[/^\/admin\/licenses\/[^/]+\/delete$/, "/admin/licenses/:license/delete"],
 ];
 
+export function registerRouteLabels(paths: string[]): void {
+	for (const path of paths) {
+		if (!path.includes(":")) staticRoutes.add(path);
+		else dynamicRoutes.push([new RegExp(`^${path.replace(/:[^/]+/g, "[^/]+")}$`), path]);
+	}
+}
+
 export function routeLabel(pathname: string): string {
 	if (staticRoutes.has(pathname)) return pathname;
 

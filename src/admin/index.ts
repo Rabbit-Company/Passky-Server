@@ -104,12 +104,16 @@ export class Admin {
 		const search = url.searchParams.get("search")?.trim().slice(0, 200) ?? "";
 		const perPage = parsePageSize(url.searchParams.get("perPage"));
 		const requestedPage = parsePositiveInteger(url.searchParams.get("page"), 1);
-		const [accountStatsResult, licenseStatsResult, systemResult] = await Promise.allSettled([
+		const [accountStatsResult, licenseStatsResult, sharingStatsResult, systemResult] = await Promise.allSettled([
 			this.database.adminAccountStats(),
 			this.database.adminLicenseStats(),
+			this.database.adminSharingStats(),
 			systemSummary(),
 		]);
-		const accountStats = accountStatsResult.status === "fulfilled" ? accountStatsResult.value : { accounts: 0, passwords: 0, premiumAccounts: 0 };
+		const accountStats =
+			accountStatsResult.status === "fulfilled" ? accountStatsResult.value : { accounts: 0, passwords: 0, premiumAccounts: 0, upgradedAccounts: 0 };
+		const sharingStats =
+			sharingStatsResult.status === "fulfilled" ? sharingStatsResult.value : { identities: 0, folders: 0, members: 0, invitations: 0, items: 0 };
 		const licenseStats = licenseStatsResult.status === "fulfilled" ? licenseStatsResult.value : { licenses: 0, unusedLicenses: 0 };
 		const system =
 			systemResult.status === "fulfilled"
@@ -155,6 +159,7 @@ export class Admin {
 			search,
 			section,
 			serverOrigin: url.origin,
+			sharingStats,
 			system,
 			...(session.licenseBatch && section === "licenses" ? { licenseBatch: session.licenseBatch } : {}),
 			...(session.notice ? { notice: session.notice } : {}),

@@ -90,7 +90,8 @@ describe("security helpers", () => {
 		const setup = createTwoFactorSecret("testuser");
 
 		expect(token).toMatch(/^[a-f0-9]{64}$/);
-		expect(backupCodes).toMatch(/^\d{6}(;\d{6}){9}$/);
+		expect(backupCodes).toMatch(/^[2-9a-hjkmnp-z]{4}-[2-9a-hjkmnp-z]{4}-[2-9a-hjkmnp-z]{4}(;[2-9a-hjkmnp-z]{4}-[2-9a-hjkmnp-z]{4}-[2-9a-hjkmnp-z]{4}){9}$/);
+		expect(new Set(backupCodes.split(";")).size).toBe(10);
 		expect(nonce).toMatch(/^\d{6}(p\d{6}){4}$/);
 		expect(setup.secret).toHaveLength(20);
 		expect(setup.qrcode).toContain("issuer=Passky");

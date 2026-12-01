@@ -9,16 +9,32 @@
 
 ## Passky Clients
 
-- [Website](https://github.com/Rabbit-Company/Passky-Website#installation)
-- [Browser Extension](https://github.com/Rabbit-Company/Passky-Browser-Extension#installation)
-- [Desktop Application](https://github.com/Rabbit-Company/Passky-Desktop#installation)
-- [Android Application](https://github.com/Rabbit-Company/Passky-Android#installation)
+Passky 10 is one app, [Passky Client](https://github.com/Rabbit-Company/Passky-Client), available for:
+
+- Windows, macOS and Linux
+- Android and iOS
+- Chrome and Firefox, as a browser extension
+- Any browser, as the [web vault](https://vault.passky.org)
 
 ## What is Passky?
 
 Passky is a simple, modern, lightweight, open source and secure password manager.
 
 [![Passky - Password manager](https://cdn.passky.org/images/youtubeVideo.png)](https://www.youtube.com/watch?v=yrk6cHkgVA8 "Click to watch!")
+
+## Features
+
+- **One vault for everything:** logins, passkeys, SSH keys, PGP keys, secure notes and payment cards, all encrypted on your device.
+- **Passkeys:** create and sign in with passkeys in Chrome, Firefox and on Android.
+- **Autofill:** fill logins, two factor codes and payment cards with the browser extension, and logins in Android apps and browsers.
+- **Built-in authenticator:** keep the two factor codes of your logins next to their passwords.
+- **SSH agent:** use your SSH keys from Passky with ssh and Git on Windows, macOS and Linux, and with PuTTY, WinSCP and MobaXterm on Windows, with an approval for every use.
+- **Unlock with biometrics:** fingerprint on Android and Linux, Windows Hello on Windows.
+- **Strong account protection:** sign in with a second factor from an authenticator app, a YubiKey or a security key, with backup codes for emergencies.
+- **Verified sharing:** share folders with people you verified by a contact code or QR code, with post-quantum encryption and roles for who can edit.
+- **Password health:** find weak, reused and old passwords.
+- **Easy switching:** import from Bitwarden, 1Password, LastPass, Dashlane, NordPass, Keeper, KeePassXC, Chrome and Firefox, and export at any time.
+- **Self-hosting:** run your own server with Docker or Umbrel, on SQLite, MySQL, MariaDB or PostgreSQL.
 
 ## How Much Does it Cost?
 
@@ -30,43 +46,53 @@ At Passky, we take your security seriously, and we don't compromise on safety wh
 
 ## How it Works?
 
-Passky uses a combination of advanced encryption methods to ensure the security of your data.
+Passky is built on **zero-knowledge encryption**. Your master password and your data never leave your device unencrypted, so neither Passky nor anyone with access to the server can read your vault.
 
-Passky is based on a **zero trust architecture** and uses advanced encryption methods such as **XChaCha20** and **Argon2id** to ensure the security of your sensitive data.
+1. **Your keys are made on your device.** Your master password goes through **Argon2id**, the winner of the [Password Hashing Competition](https://www.password-hashing.net), designed to make guessing passwords slow and expensive. The result is split with **BLAKE2b** into two independent keys: one to sign in and one to encrypt your vault.
+2. **Only the sign-in key reaches the server**, and the server hashes it again with Argon2id before storing it. The encryption key never leaves your device.
+3. **Every item is encrypted with XChaCha20-Poly1305**, an authenticated cipher. Any change to stored data is detected, every field is tied to its own item so a server can not move it into another one, and fields are padded so their exact length stays hidden.
+4. **Your account stays protected** by an optional second factor and by limits on wrong passwords and wrong codes.
+5. **Sharing does not trust the server either.** Every person has their own keys, made on their device. You compare their contact code once, and Passky refuses to share if the server ever hands out a different key. Folder keys are sent with **X25519 and ML-KEM-768** together, so they stay safe even against future quantum computers, and the folder owner signs who belongs to the folder.
 
-For sensitive data encryption, Passky uses **XChaCha20**, a state-of-the-art encryption algorithm that provides a **high level of security and performance**. This encryption method is designed to be **resistant to known-plaintext attacks and other forms of cryptanalysis**.
-
-For master password hashing, Passky uses **Argon2id**, a password-hashing algorithm that has been recognized as the winner of multiple password-hashing competitions, such as the **[Password Hashing Competition (PHC)](https://www.password-hashing.net)** held by the community. It is designed to be **resistant to brute-force attacks**. This algorithm uses a combination of memory-hard and data-dependent techniques to make it difficult for attackers to guess your master password.
-
-When you save your account information to Passky, **all sensitive data is fully encrypted** using **XChaCha20**. The encrypted data is then stored on Passky's servers.
-
-When you try to access your account, Passky will prompt you to input your master password. The master password is then hashed using **Argon2id** algorithm to ensure its security. The hashed master password is then used to decrypt the sensitive data, allowing you to access your account.
-
-In summary, **Passky uses advanced encryption methods such as XChaCha20 and Argon2id** to ensure the security of your sensitive data and master password, making it difficult for anyone to access your information without your permission.
+Accounts created with older versions of Passky keep working and can be upgraded to this design in one step.
 
 ## How Does Passky Compare to the Competition?
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/comparison-dark.svg">
-  <img src="docs/images/comparison-light.svg" alt="Comparison of Passky with Bitwarden, NordPass, Dashlane, 1Password, and LastPass by price, free plan, encryption, open source, and self-hosting">
+  <img src="docs/images/comparison-light.svg" alt="Comparison of Passky with Bitwarden, NordPass, Dashlane, 1Password and LastPass by price, free plan, passkeys, authenticator codes, security keys, SSH agent, Linux app, encryption, key derivation, open source, self-hosting, password sharing, sharing on the free plan and sharing encryption">
 </picture>
 
 <details>
 <summary>Comparison as a table</summary>
 
-| Feature                   |    Passky     |     Bitwarden      |    NordPass     | Dashlane  | 1Password |   LastPass    |
-| ------------------------- | :-----------: | :----------------: | :-------------: | :-------: | :-------: | :-----------: |
-| Premium price             |   $2.00/mo    |      $1.65/mo      |    $1.99/mo     | $4.99/mo  | $3.99/mo  |   $3.00/mo    |
-| Free plan                 | 100 passwords |     Unlimited      | 1 active device |   None    |   None    | 1 device type |
-| Premium passwords         |   Unlimited   |     Unlimited      |    Unlimited    | Unlimited | Unlimited |   Unlimited   |
-| Two-factor authentication |      Yes      |        Yes         |       Yes       |    Yes    |    Yes    |      Yes      |
-| Zero-knowledge encryption |      Yes      |        Yes         |       Yes       |    Yes    |    Yes    |      Yes      |
-| Encryption                |   XChaCha20   |      AES-256       |    XChaCha20    |  AES-256  |  AES-256  |    AES-256    |
-| Key derivation            |   Argon2id    | PBKDF2 or Argon2id |     Argon2      |  Argon2d  |  PBKDF2   |    PBKDF2     |
-| Open source               |      Yes      |        Yes         |       No        |  Partial  |    No     |      No       |
-| Self-hosting              |      Yes      |        Yes         |       No        |    No     |    No     |      No       |
+| Feature               |        Passky        |          Bitwarden           |    NordPass     | Dashlane |  1Password  |   LastPass    |
+| --------------------- | :------------------: | :--------------------------: | :-------------: | :------: | :---------: | :-----------: |
+| Premium price         |       $2.00/mo       |           $1.65/mo           |    €2.99/mo     | €3.93/mo |  $3.99/mo   |   $3.00/mo    |
+| Free plan             |    100 passwords     |          Unlimited           | 1 active device |   None   |    None     | 1 device type |
+| Passkeys              |         Yes          |             Yes              |       Yes       |   Yes    |     Yes     |      Yes      |
+| Authenticator codes   |         Yes          |           Premium            |     Premium     |   Yes    |     Yes     |      No¹      |
+| Security keys for 2FA |         Yes          |             Yes              |       Yes       |   No²    |     Yes     |    Premium    |
+| SSH agent             |         Yes          |             Yes              |       No        |    No    |     Yes     |      No       |
+| Linux app             |         Yes          |             Yes              |       Yes       |    No    |     Yes     |      No       |
+| Encryption            |  XChaCha20-Poly1305  |           AES-256³           |    XChaCha20    | AES-256  | AES-256-GCM |    AES-256    |
+| Key derivation        |       Argon2id       |      PBKDF2 or Argon2id      |    Argon2id     | Argon2d  |   PBKDF2⁴   |    PBKDF2     |
+| Open source           |         Yes          |             Yes              |       No        | Partial⁵ |     No      |      No       |
+| Self-hosting          |         Yes          | Paid features need a license |       No        |    No    |     No      |      No       |
+| Password sharing      |         Yes          |             Yes              |       Yes       |   Yes    |     Yes     |      Yes      |
+| Sharing on free plan  |         Yes          |           1 person           |       No        |    No    |     No      |  One-to-one   |
+| Sharing encryption    | X25519 + ML-KEM-768⁶ |           RSA-2048           |     X25519      | RSA-2048 |  RSA-2048   |   RSA-2048    |
 
-Personal plans in USD, price per month with yearly billing, without first-year discounts. Checked October 2026.
+Personal plans, price per month with yearly billing, without first-year discounts. NordPass and Dashlane in EUR as listed for EU visitors. Checked December 2026.
+
+1. LastPass keeps 2FA codes in the vault only on its Teams and Business plans.
+2. Dashlane uses security keys only for passwordless sign-in, not as a second factor.
+3. Bitwarden accounts created from November 2026 use a newer encryption scheme.
+4. 1Password adds a random 128-bit Secret Key to the master password.
+5. Dashlane publishes the source of its mobile apps under a non-commercial licence.
+6. ML-KEM-768 keeps shared passwords safe against future quantum computers, which could break RSA and X25519.
+
+The table is generated together with the images by `bun scripts/comparison.ts`.
 
 </details>
 
@@ -78,6 +104,8 @@ Passky Server runs on [Bun](https://bun.com/) and stores data in SQLite, MySQL, 
 - [Umbrel](https://apps.umbrel.com/app/passky-server) (One-click Install)
 
 All settings are described in the [configuration reference](https://github.com/Rabbit-Company/Passky-Server/blob/main/docs/configuration.md).
+
+Clients talk to the server through the [REST API](https://github.com/Rabbit-Company/Passky-Server/blob/main/docs/api.md).
 
 ## Upgrade
 

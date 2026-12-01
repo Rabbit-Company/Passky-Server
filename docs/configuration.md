@@ -52,13 +52,32 @@ Accounts created by Passky 8 have bcrypt hashes. They keep working and are repla
 
 Redis is optional. Without it, sign-in tokens are kept in memory and clients sign in again after a restart. To keep tokens across restarts, set `REDIS_URL` (`redis://` or `rediss://`), or `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD`. A `REDIS_HOST` starting with `tls://` connects over TLS.
 
+## Security keys
+
+Passky supports security keys and passkeys (WebAuthn) as a second factor. Set `WEBAUTHN_RP_ID` to the domain of your Passky web client, for example `vault.passky.org`, to enable them. Keys are bound to that domain and its subdomains, so choose it once and keep it. Changing it makes every registered key stop working.
+
+`WEBAUTHN_ORIGINS` lists the origins allowed to use the keys, separated by commas. It defaults to `https://<WEBAUTHN_RP_ID>` and `passky-app://desktop`, the origin the Passky desktop app reports. When you set it yourself, include `passky-app://desktop` to keep security keys working in the desktop app. `WEBAUTHN_RP_NAME` is the name browsers show while a key is registered.
+
+Turning security keys off later does not weaken accounts that use them. Those accounts can still sign in with their backup codes.
+
 ## Email
 
 Set `MAIL_ENABLED=true` and the `MAIL_*` variables to let users recover forgotten usernames by email. `MAIL_USE_TLS=true` connects with implicit TLS, usually on port 465.
 
 ## Rate limiting
 
-With `LIMITER_ENABLED=true`, each API action can be called once per configured number of seconds from the same IP address. The `LIMITER_*` variables set the window for each action, and `-1` disables the limit for that action.
+With `LIMITER_ENABLED=true`, each legacy API action can be called once per configured number of seconds from the same IP address. The `LIMITER_*` variables set the window for each action, and `-1` disables the limit for that action.
+
+The same switch turns on the limits of the [REST API](api.md). They are fixed and answer `429` with a `Retry-After` header:
+
+| Requests                                                      | Limit                                                   |
+| ------------------------------------------------------------- | ------------------------------------------------------- |
+| Sign in                                                       | 10 per minute for each IP address and for each username |
+| Create account                                                | 5 per hour for each IP address                          |
+| Key derivation parameters                                     | 30 per minute for each IP address                       |
+| Username reminder                                             | 3 per hour for each IP address and for each email       |
+| Master password confirmations, license and two factor changes | 10 per 10 minutes for each account                      |
+| Everything else                                               | 300 per minute for each account                         |
 
 ## Maintenance
 

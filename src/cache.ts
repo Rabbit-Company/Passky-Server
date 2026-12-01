@@ -81,6 +81,41 @@ export class Cache {
 		}
 	}
 
+	async add(key: string, value: string, ttlSeconds: number): Promise<boolean> {
+		const local = this.memory.get(key);
+		if (local && local.expiresAt > Date.now()) return false;
+
+		if (this.redis && this.redisAvailable) {
+			try {
+				if ((await this.redis.send("SET", [key, value, "NX", "EX", String(ttlSeconds)])) === null) return false;
+			} catch {
+				this.redisAvailable = false;
+			}
+		}
+
+		this.memory.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1_000 });
+		return true;
+	}
+
+	async increment(key: string, ttlSeconds: number): Promise<number> {
+		const now = Date.now();
+		const local = this.memory.get(key);
+		const current = local && local.expiresAt > now ? local : null;
+		let count = (current ? Number(current.value) : 0) + 1;
+
+		if (this.redis && this.redisAvailable) {
+			try {
+				count = Number(await this.redis.send("INCR", [key]));
+				if (count === 1) await this.redis.send("EXPIRE", [key, String(ttlSeconds)]);
+			} catch {
+				this.redisAvailable = false;
+			}
+		}
+
+		this.memory.set(key, { value: String(count), expiresAt: current?.expiresAt ?? now + ttlSeconds * 1_000 });
+		return count;
+	}
+
 	async delete(...keys: string[]): Promise<void> {
 		for (const key of keys) this.memory.delete(key);
 

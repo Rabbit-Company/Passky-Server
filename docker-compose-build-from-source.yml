@@ -59,6 +59,10 @@ services:
       - MAIL_USERNAME
       - MAIL_PASSWORD
       - MAIL_USE_TLS
+      # Security keys
+      - WEBAUTHN_RP_ID
+      - WEBAUTHN_RP_NAME
+      - WEBAUTHN_ORIGINS
       # Account
       - ACCOUNT_MAX
       - ACCOUNT_MAX_PASSWORDS

@@ -113,10 +113,48 @@ function stat(label: string, value: number | string): string {
 function stats(data: AdminPageData): string {
 	return `<div class="stats">
     ${stat("Accounts", data.accountStats.accounts)}
+    ${stat("Upgraded accounts", `${data.accountStats.upgradedAccounts} of ${data.accountStats.accounts}`)}
     ${stat("Encrypted passwords", data.accountStats.passwords)}
     ${stat("Premium accounts", data.accountStats.premiumAccounts)}
     ${stat("Unused licenses", data.licenseStats.unusedLicenses)}
   </div>`;
+}
+
+function plural(count: number, one: string, many: string): string {
+	return `${count} ${count === 1 ? one : many}`;
+}
+
+function secondFactors(account: AdminAccountRow): string {
+	const factors = [
+		account.totp ? "Authenticator app" : null,
+		account.yubikeys > 0 ? plural(account.yubikeys, "YubiKey", "YubiKeys") : null,
+		account.security_keys > 0 ? plural(account.security_keys, "security key", "security keys") : null,
+	].filter((factor): factor is string => factor !== null);
+
+	return factors.length > 0 ? factors.join(", ") : "None";
+}
+
+function hasSecondFactor(account: AdminAccountRow): boolean {
+	return account.totp || account.yubikeys > 0 || account.security_keys > 0 || account.backup_codes > 0;
+}
+
+function securityBadge(account: AdminAccountRow): string {
+	return account.upgraded ? '<span class="badge success">Upgraded</span>' : '<span class="badge">Legacy</span>';
+}
+
+function sharing(data: AdminPageData): string {
+	const sharingStats = data.sharingStats;
+
+	return `<section class="panel">
+      <div class="panel-header"><div><h2>Sharing</h2><span class="muted">Shared folders are end-to-end encrypted, so only these numbers are visible.</span></div></div>
+      <div class="panel-body count-grid">
+        ${stat("Accounts with sharing", sharingStats.identities)}
+        ${stat("Shared folders", sharingStats.folders)}
+        ${stat("People added to folders", sharingStats.members)}
+        ${stat("Open invitations", sharingStats.invitations)}
+        ${stat("Shared items", sharingStats.items)}
+      </div>
+    </section>`;
 }
 
 function overview(data: AdminPageData): string {
@@ -133,6 +171,14 @@ function overview(data: AdminPageData): string {
         <a class="stat" href="${queryUrl("system")}"><span>System</span><strong>Runtime</strong><small class="muted">Memory, storage, Bun, and endpoints</small></a>
       </div>
     </section>
+    <section class="panel">
+      <div class="panel-header"><div><h2>Account security</h2><span class="muted">Upgraded accounts use the stronger key derivation of Passky 10. The others still use the original one.</span></div></div>
+      <div class="panel-body system-grid">
+        ${stat("Upgraded", data.accountStats.upgradedAccounts)}
+        ${stat("Not upgraded yet", Math.max(0, data.accountStats.accounts - data.accountStats.upgradedAccounts))}
+      </div>
+    </section>
+    ${sharing(data)}
     ${connectionGuide(data.serverOrigin)}`;
 }
 
@@ -201,14 +247,17 @@ function accountDialogs(account: AdminAccountRow, index: number, data: AdminPage
     <dt>Created</dt><dd>${escapeHtml(account.created)}</dd>
     <dt>Last access</dt><dd>${escapeHtml(account.accessed)}</dd>
     <dt>Premium expires</dt><dd>${escapeHtml(account.premium_expires ?? "Inactive")}</dd>
-    <dt>Backup codes</dt><dd>${escapeHtml(account.backup_codes?.split(";").join(", ") ?? "Not configured")}</dd>
+    <dt>Security</dt><dd>${account.upgraded ? "Upgraded to Passky 10 key derivation" : "Original key derivation"}</dd>
+    <dt>Second factors</dt><dd>${escapeHtml(secondFactors(account))}</dd>
+    <dt>Backup codes</dt><dd>${account.backup_codes > 0 ? escapeHtml(`${account.backup_codes} left`) : "None"}</dd>
+    <dt>Shared folders owned</dt><dd>${account.shared_folders}</dd>
   </dl>`;
 	const edit = `<form id="account-edit-form-${index}" method="post" action="/admin/accounts/${encodeURIComponent(account.username)}">
     <input type="hidden" name="csrf" value="${escapeHtml(data.csrf)}">
     <input type="hidden" name="return_to" value="${escapeHtml(returnTo)}">
     <label class="field">Email<input name="email" type="email" value="${escapeHtml(account.email)}" required></label>
     <label class="field">Maximum encrypted passwords<input name="max_passwords" type="number" min="-1" max="1000000000" value="${account.max_passwords}" required><small>Use −1 for unlimited.</small></label>
-    ${account.backup_codes !== null ? '<label class="check"><input name="disable2fa" type="checkbox" value="true">Disable 2FA and remove backup codes</label>' : ""}
+    ${hasSecondFactor(account) ? '<label class="check"><input name="disable2fa" type="checkbox" value="true">Remove every second factor: authenticator app, YubiKeys, security keys and backup codes</label>' : ""}
     ${account.premium_expires !== null ? '<label class="check"><input name="disablePremium" type="checkbox" value="true">Disable premium access</label>' : ""}
   </form>`;
 	const remove = `<p>Delete <strong>${username}</strong> and every encrypted password owned by it?</p><p class="muted">This cannot be undone.</p>
@@ -226,6 +275,7 @@ function accounts(data: AdminPageData): string {
     <td><div class="cell-title">${escapeHtml(account.username)}</div><div class="cell-subtitle">${escapeHtml(account.email)}</div></td>
     <td><strong>${account.passwords}</strong> / ${account.max_passwords < 0 ? "∞" : account.max_passwords}</td>
     <td class="hide-small">${account.premium_expires ? `<span class="badge success">Until ${escapeHtml(account.premium_expires)}</span>` : '<span class="badge">Standard</span>'}</td>
+    <td class="hide-small">${securityBadge(account)}<div class="cell-subtitle">2FA: ${escapeHtml(secondFactors(account))}</div></td>
     <td class="hide-small"><div>${escapeHtml(account.accessed)}</div><div class="cell-subtitle">Created ${escapeHtml(account.created)}</div></td>
     <td><div class="row-actions"><button class="button quiet" type="button" data-dialog-open="account-info-${index}">Details</button><button class="button quiet" type="button" data-dialog-open="account-edit-${index}">Edit</button><button class="button quiet danger" type="button" data-dialog-open="account-delete-${index}">Delete</button></div>${accountDialogs(account, index, data)}</td>
   </tr>`,
@@ -235,7 +285,7 @@ function accounts(data: AdminPageData): string {
 	return `${stats(data)}<section class="panel">
     <div class="panel-header"><div><h2>Accounts</h2><span class="muted">Results are fetched one page at a time.</span></div></div>
     <div class="panel-body">${filters("accounts", data)}</div>
-    <div class="table-wrap"><table><thead><tr><th>Account</th><th>Passwords</th><th class="hide-small">Plan</th><th class="hide-small">Activity</th><th><span class="muted">Actions</span></th></tr></thead><tbody>${rows || '<tr><td class="empty" colspan="5">No matching accounts.</td></tr>'}</tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>Account</th><th>Passwords</th><th class="hide-small">Plan</th><th class="hide-small">Security</th><th class="hide-small">Activity</th><th><span class="muted">Actions</span></th></tr></thead><tbody>${rows || '<tr><td class="empty" colspan="6">No matching accounts.</td></tr>'}</tbody></table></div>
     ${paginationView("accounts", data)}
   </section>`;
 }

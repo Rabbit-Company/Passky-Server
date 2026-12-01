@@ -86,6 +86,8 @@ const limiterDefaults = {
 	removeYubiKey: 10,
 	upgradeAccount: 10,
 	getReport: -1,
+	getKdf: 1,
+	changeMasterPassword: 10,
 } as const;
 
 const limiterEnvironmentNames: Record<keyof typeof limiterDefaults, string> = {
@@ -107,12 +109,14 @@ const limiterEnvironmentNames: Record<keyof typeof limiterDefaults, string> = {
 	removeYubiKey: "LIMITER_REMOVE_YUBIKEY",
 	upgradeAccount: "LIMITER_UPGRADE_ACCOUNT",
 	getReport: "LIMITER_GET_REPORT",
+	getKdf: "LIMITER_GET_KDF",
+	changeMasterPassword: "LIMITER_CHANGE_MASTER_PASSWORD",
 };
 
 export type LegacyAction = keyof typeof limiterDefaults;
 
 export const config = {
-	version: "9.0.0",
+	version: "10.0.0",
 	host: env("SERVER_HOST", "0.0.0.0"),
 	port: integer("SERVER_PORT", 80, 1),
 	location: env("SERVER_LOCATION", "US"),
@@ -152,6 +156,15 @@ export const config = {
 		host: env("REDIS_HOST", "127.0.0.1"),
 		port: integer("REDIS_PORT", 6379, 1),
 		password: env("REDIS_PASSWORD"),
+	},
+
+	webauthn: {
+		rpId: env("WEBAUTHN_RP_ID"),
+		rpName: env("WEBAUTHN_RP_NAME", "Passky"),
+		origins: env("WEBAUTHN_ORIGINS")
+			.split(",")
+			.map((origin) => origin.trim())
+			.filter(Boolean),
 	},
 
 	mail: {

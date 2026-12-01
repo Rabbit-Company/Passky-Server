@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.3-alpine
+FROM oven/bun:1.4.5-alpine
 
 LABEL maintainer="Rabbit Company (info@rabbit-company.com)"
 

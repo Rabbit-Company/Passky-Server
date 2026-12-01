@@ -5,7 +5,16 @@ import { cors } from "@rabbit-company/web-middleware/cors";
 import { ipExtract } from "@rabbit-company/web-middleware/ip-extract";
 import { createWebLogger, logger } from "@rabbit-company/web-middleware/logger";
 
+import { WebAuthn, type WebAuthnOptions } from "@rabbit-company/webauthn";
+
 import { Admin } from "./admin/index.ts";
+import type { Api } from "./api/context.ts";
+import { API_PREFIX, apiFailure, installApi, withContextHeaders } from "./api/index.ts";
+import { ApiError } from "./api/http.ts";
+import { Limiter } from "./api/limits.ts";
+import { SecondFactorGuard } from "./second-factor-guard.ts";
+import { SessionStore } from "./api/session-store.ts";
+import { Cache } from "./cache.ts";
 import { config } from "./config.ts";
 import type { Database } from "./database.ts";
 import { legacyResponse } from "./errors.ts";
@@ -140,6 +149,24 @@ export interface AppOptions {
 	burrowgate?: Partial<BurrowGateOptions>;
 	legacyApi?: LegacyApiOptions;
 	logging?: boolean;
+	api?: {
+		limiterEnabled?: boolean;
+		webauthn?: WebAuthnOptions | null;
+	};
+}
+
+export const DESKTOP_APP_ORIGIN = "passky-app://desktop";
+
+export function configuredWebAuthn(): WebAuthnOptions | null {
+	const { rpId, rpName, origins } = config.webauthn;
+	if (!rpId) return null;
+
+	return { rpId, rpName, origins: origins.length > 0 ? [...origins] : [`https://${rpId}`, DESKTOP_APP_ORIGIN] };
+}
+
+function isApiPath(ctx: Context<AppState>): boolean {
+	const path = new URL(ctx.req.url).pathname;
+	return path === API_PREFIX || path.startsWith(`${API_PREFIX}/`);
 }
 
 export function createApp(
@@ -149,10 +176,22 @@ export function createApp(
 ): {
 	app: Web<AppState>;
 	legacyApi: LegacyApi;
+	api: Api;
 } {
 	const app = new Web<AppState>();
 	const tokens = new TokenStore();
-	const legacyApi = new LegacyApi(database, maintenance, tokens, options.legacyApi ?? {});
+	const cache = new Cache();
+	const webauthnOptions = options.api?.webauthn === undefined ? configuredWebAuthn() : options.api.webauthn;
+	const api: Api = {
+		database,
+		tokens,
+		cache,
+		sessions: new SessionStore(cache),
+		limiter: new Limiter(options.api?.limiterEnabled ?? config.limiter.enabled),
+		webauthn: webauthnOptions ? new WebAuthn(webauthnOptions) : null,
+		secondFactors: new SecondFactorGuard(cache),
+	};
+	const legacyApi = new LegacyApi(database, maintenance, tokens, options.legacyApi ?? {}, api.secondFactors);
 	const admin = new Admin(database, maintenance, tokens);
 
 	app.use(
@@ -166,7 +205,9 @@ export function createApp(
 	app.use(
 		cors<AppState>({
 			origin: "*",
-			allowMethods: ["GET", "POST", "OPTIONS"],
+			allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+			allowHeaders: ["Authorization", "Content-Type"],
+			exposeHeaders: ["Retry-After", "Location"],
 		}),
 	);
 	app.use(async (ctx, next) => {
@@ -208,6 +249,7 @@ export function createApp(
 	app.options("/index.php", () => new Response(null, { status: 204, headers: apiSecurityHeaders }));
 
 	admin.install(app);
+	installApi(app, api);
 
 	app.get("/health", (ctx) => ctx.json({ status: "success" }, 200, apiSecurityHeaders));
 	app.get("/metrics", (ctx) => {
@@ -229,8 +271,15 @@ export function createApp(
 		});
 	});
 
-	app.onNotFound((ctx) => ctx.json(legacyResponse(404), 404, apiSecurityHeaders));
-	app.onError((_error, ctx) => ctx.json(legacyResponse(505), 500, apiSecurityHeaders));
+	app.onNotFound((ctx) => {
+		if (isApiPath(ctx)) {
+			ctx.header("Access-Control-Allow-Origin", "*");
+			ctx.header("Access-Control-Expose-Headers", "Retry-After, Location");
+			return withContextHeaders(ctx, apiFailure(new ApiError(404, "NOT_FOUND", "This endpoint does not exist. See /api/v1/openapi.json.")));
+		}
+		return ctx.json(legacyResponse(404), 404, apiSecurityHeaders);
+	});
+	app.onError((error, ctx) => (isApiPath(ctx) ? apiFailure(error) : ctx.json(legacyResponse(505), 500, apiSecurityHeaders)));
 
-	return { app, legacyApi };
+	return { app, legacyApi, api };
 }

@@ -1,8 +1,21 @@
 import { SQL } from "bun";
 
 import { config, isMysql, isSqlite } from "./config.ts";
+import { SharingStore } from "./sharing-store.ts";
 import { addDays, dateOnly } from "./time.ts";
-import type { AdminAccountRow, AdminAccountStats, AdminLicenseStats, EncryptedPasswordInput, LicenseRow, PasswordRow, ReportRow, UserRow } from "./types.ts";
+import type {
+	AdminAccountRow,
+	AdminAccountStats,
+	AdminLicenseStats,
+	AdminSharingStats,
+	EncryptedPasswordInput,
+	EncryptedPasswordUpdate,
+	LicenseRow,
+	PasswordRow,
+	ReportRow,
+	UserRow,
+	WebauthnCredentialRow,
+} from "./types.ts";
 
 const sqliteSchema = [
 	`CREATE TABLE IF NOT EXISTS users (
@@ -10,9 +23,10 @@ const sqliteSchema = [
     username VARCHAR(30) NOT NULL UNIQUE,
     email VARCHAR(255) NOT NULL,
     password VARCHAR(255) NOT NULL,
+    kdf VARCHAR(255),
     "2fa_secret" VARCHAR(20),
     yubico_otp VARCHAR(64),
-    backup_codes VARCHAR(69),
+    backup_codes VARCHAR(255),
     max_passwords INTEGER NOT NULL DEFAULT 1000,
     premium_expires DATE,
     created DATE NOT NULL DEFAULT CURRENT_DATE,
@@ -24,7 +38,15 @@ const sqliteSchema = [
     website VARCHAR(255) NOT NULL,
     username VARCHAR(255) NOT NULL,
     password VARCHAR(255) NOT NULL,
-    message VARCHAR(10000) NOT NULL
+    message VARCHAR(10000) NOT NULL,
+    folder VARCHAR(255) NOT NULL DEFAULT '',
+    favorite VARCHAR(255) NOT NULL DEFAULT '',
+    otp VARCHAR(1024) NOT NULL DEFAULT '',
+    kind VARCHAR(255) NOT NULL DEFAULT '',
+    data TEXT,
+    created_at BIGINT,
+    updated_at BIGINT,
+    password_changed_at BIGINT
   )`,
 	`CREATE TABLE IF NOT EXISTS licenses (
     license VARCHAR(30) PRIMARY KEY,
@@ -34,6 +56,60 @@ const sqliteSchema = [
     linked VARCHAR(30)
   )`,
 	"CREATE INDEX IF NOT EXISTS owner_idx ON passwords (owner)",
+	`CREATE TABLE IF NOT EXISTS webauthn_credentials (
+    credential_hash CHAR(64) PRIMARY KEY,
+    owner VARCHAR(30) NOT NULL,
+    credential_id VARCHAR(1400) NOT NULL,
+    public_key VARCHAR(2048) NOT NULL,
+    sign_count BIGINT NOT NULL DEFAULT 0,
+    transports VARCHAR(100) NOT NULL DEFAULT '',
+    name VARCHAR(64) NOT NULL,
+    created DATE NOT NULL DEFAULT CURRENT_DATE,
+    last_used DATE
+  )`,
+	"CREATE INDEX IF NOT EXISTS webauthn_owner_idx ON webauthn_credentials (owner)",
+	`CREATE TABLE IF NOT EXISTS settings (
+    name VARCHAR(64) PRIMARY KEY,
+    value VARCHAR(255) NOT NULL
+  )`,
+	`CREATE TABLE IF NOT EXISTS sharing_identities (
+    username VARCHAR(30) NOT NULL PRIMARY KEY,
+    bundle TEXT NOT NULL,
+    signature VARCHAR(128) NOT NULL,
+    secrets TEXT NOT NULL,
+    state TEXT,
+    state_revision BIGINT NOT NULL DEFAULT 0
+  )`,
+	`CREATE TABLE IF NOT EXISTS shared_folders (
+    folder_id VARCHAR(22) NOT NULL PRIMARY KEY,
+    owner VARCHAR(30) NOT NULL,
+    manifest TEXT NOT NULL,
+    revision BIGINT NOT NULL,
+    epoch BIGINT NOT NULL,
+    name TEXT NOT NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL
+  )`,
+	`CREATE TABLE IF NOT EXISTS folder_members (
+    folder_id VARCHAR(22) NOT NULL,
+    username VARCHAR(30) NOT NULL,
+    role VARCHAR(10) NOT NULL,
+    accepted SMALLINT NOT NULL DEFAULT 0,
+    grant_data TEXT,
+    PRIMARY KEY (folder_id, username)
+  )`,
+	`CREATE TABLE IF NOT EXISTS shared_items (
+    folder_id VARCHAR(22) NOT NULL,
+    uid VARCHAR(22) NOT NULL,
+    item TEXT NOT NULL,
+    revision BIGINT NOT NULL,
+    author VARCHAR(30) NOT NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    PRIMARY KEY (folder_id, uid)
+  )`,
+	"CREATE INDEX IF NOT EXISTS shared_folders_owner_idx ON shared_folders (owner)",
+	"CREATE INDEX IF NOT EXISTS folder_members_username_idx ON folder_members (username)",
 ] as const;
 
 const mysqlSchema = [
@@ -42,9 +118,10 @@ const mysqlSchema = [
     username CHAR(30) NOT NULL UNIQUE,
     email VARCHAR(255) NOT NULL,
     password VARCHAR(255) NOT NULL,
+    kdf VARCHAR(255),
     \`2fa_secret\` CHAR(20),
     yubico_otp VARCHAR(64),
-    backup_codes VARCHAR(69),
+    backup_codes VARCHAR(255),
     max_passwords INT NOT NULL DEFAULT 1000,
     premium_expires DATE,
     created DATE NOT NULL DEFAULT (CURRENT_DATE),
@@ -57,6 +134,14 @@ const mysqlSchema = [
     username VARCHAR(255) NOT NULL,
     password VARCHAR(255) NOT NULL,
     message VARCHAR(10000) NOT NULL,
+    folder VARCHAR(255) NOT NULL DEFAULT '',
+    favorite VARCHAR(255) NOT NULL DEFAULT '',
+    otp VARCHAR(1024) NOT NULL DEFAULT '',
+    kind VARCHAR(255) NOT NULL DEFAULT '',
+    data MEDIUMTEXT,
+    created_at BIGINT,
+    updated_at BIGINT,
+    password_changed_at BIGINT,
     INDEX owner_idx (owner)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 	`CREATE TABLE IF NOT EXISTS licenses (
@@ -66,6 +151,60 @@ const mysqlSchema = [
     used DATE,
     linked CHAR(30)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+	`CREATE TABLE IF NOT EXISTS webauthn_credentials (
+    credential_hash CHAR(64) NOT NULL PRIMARY KEY,
+    owner CHAR(30) NOT NULL,
+    credential_id VARCHAR(1400) NOT NULL,
+    public_key VARCHAR(2048) NOT NULL,
+    sign_count BIGINT NOT NULL DEFAULT 0,
+    transports VARCHAR(100) NOT NULL DEFAULT '',
+    name VARCHAR(64) NOT NULL,
+    created DATE NOT NULL DEFAULT (CURRENT_DATE),
+    last_used DATE,
+    INDEX webauthn_owner_idx (owner)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+	`CREATE TABLE IF NOT EXISTS settings (
+    name VARCHAR(64) NOT NULL PRIMARY KEY,
+    value VARCHAR(255) NOT NULL
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+	`CREATE TABLE IF NOT EXISTS sharing_identities (
+    username VARCHAR(30) NOT NULL PRIMARY KEY,
+    bundle TEXT NOT NULL,
+    signature VARCHAR(128) NOT NULL,
+    secrets TEXT NOT NULL,
+    state MEDIUMTEXT,
+    state_revision BIGINT NOT NULL DEFAULT 0
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+	`CREATE TABLE IF NOT EXISTS shared_folders (
+    folder_id VARCHAR(22) NOT NULL PRIMARY KEY,
+    owner VARCHAR(30) NOT NULL,
+    manifest MEDIUMTEXT NOT NULL,
+    revision BIGINT NOT NULL,
+    epoch BIGINT NOT NULL,
+    name TEXT NOT NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    INDEX shared_folders_owner_idx (owner)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+	`CREATE TABLE IF NOT EXISTS folder_members (
+    folder_id VARCHAR(22) NOT NULL,
+    username VARCHAR(30) NOT NULL,
+    role VARCHAR(10) NOT NULL,
+    accepted SMALLINT NOT NULL DEFAULT 0,
+    grant_data TEXT,
+    PRIMARY KEY (folder_id, username),
+    INDEX folder_members_username_idx (username)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+	`CREATE TABLE IF NOT EXISTS shared_items (
+    folder_id VARCHAR(22) NOT NULL,
+    uid VARCHAR(22) NOT NULL,
+    item MEDIUMTEXT NOT NULL,
+    revision BIGINT NOT NULL,
+    author VARCHAR(30) NOT NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    PRIMARY KEY (folder_id, uid)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ] as const;
 
 const postgresSchema = [
@@ -74,9 +213,10 @@ const postgresSchema = [
     username VARCHAR(30) NOT NULL UNIQUE,
     email VARCHAR(255) NOT NULL,
     password VARCHAR(255) NOT NULL,
+    kdf VARCHAR(255),
     "2fa_secret" VARCHAR(20),
     yubico_otp VARCHAR(64),
-    backup_codes VARCHAR(69),
+    backup_codes VARCHAR(255),
     max_passwords INTEGER NOT NULL DEFAULT 1000,
     premium_expires DATE,
     created DATE NOT NULL DEFAULT CURRENT_DATE,
@@ -88,7 +228,15 @@ const postgresSchema = [
     website VARCHAR(255) NOT NULL,
     username VARCHAR(255) NOT NULL,
     password VARCHAR(255) NOT NULL,
-    message VARCHAR(10000) NOT NULL
+    message VARCHAR(10000) NOT NULL,
+    folder VARCHAR(255) NOT NULL DEFAULT '',
+    favorite VARCHAR(255) NOT NULL DEFAULT '',
+    otp VARCHAR(1024) NOT NULL DEFAULT '',
+    kind VARCHAR(255) NOT NULL DEFAULT '',
+    data TEXT,
+    created_at BIGINT,
+    updated_at BIGINT,
+    password_changed_at BIGINT
   )`,
 	`CREATE TABLE IF NOT EXISTS licenses (
     license VARCHAR(30) PRIMARY KEY,
@@ -98,7 +246,75 @@ const postgresSchema = [
     linked VARCHAR(30)
   )`,
 	"CREATE INDEX IF NOT EXISTS owner_idx ON passwords (owner)",
+	`CREATE TABLE IF NOT EXISTS webauthn_credentials (
+    credential_hash CHAR(64) PRIMARY KEY,
+    owner VARCHAR(30) NOT NULL,
+    credential_id VARCHAR(1400) NOT NULL,
+    public_key VARCHAR(2048) NOT NULL,
+    sign_count BIGINT NOT NULL DEFAULT 0,
+    transports VARCHAR(100) NOT NULL DEFAULT '',
+    name VARCHAR(64) NOT NULL,
+    created DATE NOT NULL DEFAULT CURRENT_DATE,
+    last_used DATE
+  )`,
+	"CREATE INDEX IF NOT EXISTS webauthn_owner_idx ON webauthn_credentials (owner)",
+	`CREATE TABLE IF NOT EXISTS settings (
+    name VARCHAR(64) PRIMARY KEY,
+    value VARCHAR(255) NOT NULL
+  )`,
+	`CREATE TABLE IF NOT EXISTS sharing_identities (
+    username VARCHAR(30) NOT NULL PRIMARY KEY,
+    bundle TEXT NOT NULL,
+    signature VARCHAR(128) NOT NULL,
+    secrets TEXT NOT NULL,
+    state TEXT,
+    state_revision BIGINT NOT NULL DEFAULT 0
+  )`,
+	`CREATE TABLE IF NOT EXISTS shared_folders (
+    folder_id VARCHAR(22) NOT NULL PRIMARY KEY,
+    owner VARCHAR(30) NOT NULL,
+    manifest TEXT NOT NULL,
+    revision BIGINT NOT NULL,
+    epoch BIGINT NOT NULL,
+    name TEXT NOT NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL
+  )`,
+	`CREATE TABLE IF NOT EXISTS folder_members (
+    folder_id VARCHAR(22) NOT NULL,
+    username VARCHAR(30) NOT NULL,
+    role VARCHAR(10) NOT NULL,
+    accepted SMALLINT NOT NULL DEFAULT 0,
+    grant_data TEXT,
+    PRIMARY KEY (folder_id, username)
+  )`,
+	`CREATE TABLE IF NOT EXISTS shared_items (
+    folder_id VARCHAR(22) NOT NULL,
+    uid VARCHAR(22) NOT NULL,
+    item TEXT NOT NULL,
+    revision BIGINT NOT NULL,
+    author VARCHAR(30) NOT NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    PRIMARY KEY (folder_id, uid)
+  )`,
+	"CREATE INDEX IF NOT EXISTS shared_folders_owner_idx ON shared_folders (owner)",
+	"CREATE INDEX IF NOT EXISTS folder_members_username_idx ON folder_members (username)",
 ] as const;
+
+class VaultChangedError extends Error {}
+
+class ItemsNeedUpdateError extends Error {}
+
+class SharingNeedsUpdateError extends Error {}
+
+function sameIds(current: number[], submitted: number[]): boolean {
+	if (current.length !== submitted.length) return false;
+
+	const remaining = new Set(current);
+
+	return submitted.every((id) => remaining.delete(id));
+}
 
 function normalizeUser(row: UserRow): UserRow {
 	return {
@@ -109,7 +325,23 @@ function normalizeUser(row: UserRow): UserRow {
 	};
 }
 
+const stamped = new WeakMap<EncryptedPasswordInput, { created: number; updated: number; passwordChanged: number }>();
+
+function stamps(input: EncryptedPasswordInput): { created: number; updated: number; passwordChanged: number } {
+	let times = stamped.get(input);
+	if (!times) {
+		const created = input.times?.created ?? Date.now();
+		times = { created, updated: input.times?.updated ?? created, passwordChanged: input.times?.passwordChanged ?? created };
+		stamped.set(input, times);
+	}
+	return times;
+}
+
+export type Registration = "created" | "full" | "taken";
+
 export class Database {
+	private readonly settings = new Map<string, string>();
+	private registrations: Promise<unknown> = Promise.resolve();
 	private readonly client =
 		isMysql() && config.database.mysqlSsl
 			? new SQL({
@@ -121,6 +353,7 @@ export class Database {
 					},
 				})
 			: new SQL(config.database.url);
+	readonly sharing = new SharingStore(this.client);
 
 	async initialize(): Promise<void> {
 		const schema = isSqlite() ? sqliteSchema : isMysql() ? mysqlSchema : postgresSchema;
@@ -132,6 +365,54 @@ export class Database {
 				if (!(await this.tablesExist())) throw error;
 			}
 		}
+
+		await this.addMissingColumns();
+	}
+
+	private async addMissingColumns(): Promise<void> {
+		const columns: [() => Promise<unknown>, string][] = [
+			[() => this.client`SELECT kdf FROM users LIMIT 1`, "ALTER TABLE users ADD COLUMN kdf VARCHAR(255)"],
+			[() => this.client`SELECT folder FROM passwords LIMIT 1`, "ALTER TABLE passwords ADD COLUMN folder VARCHAR(255) NOT NULL DEFAULT ''"],
+			[() => this.client`SELECT favorite FROM passwords LIMIT 1`, "ALTER TABLE passwords ADD COLUMN favorite VARCHAR(255) NOT NULL DEFAULT ''"],
+			[() => this.client`SELECT otp FROM passwords LIMIT 1`, "ALTER TABLE passwords ADD COLUMN otp VARCHAR(1024) NOT NULL DEFAULT ''"],
+			[() => this.client`SELECT kind FROM passwords LIMIT 1`, "ALTER TABLE passwords ADD COLUMN kind VARCHAR(255) NOT NULL DEFAULT ''"],
+			[
+				() => this.client`SELECT data FROM passwords LIMIT 1`,
+				isMysql() ? "ALTER TABLE passwords ADD COLUMN data MEDIUMTEXT" : "ALTER TABLE passwords ADD COLUMN data TEXT",
+			],
+			[() => this.client`SELECT created_at FROM passwords LIMIT 1`, "ALTER TABLE passwords ADD COLUMN created_at BIGINT"],
+			[() => this.client`SELECT updated_at FROM passwords LIMIT 1`, "ALTER TABLE passwords ADD COLUMN updated_at BIGINT"],
+			[() => this.client`SELECT password_changed_at FROM passwords LIMIT 1`, "ALTER TABLE passwords ADD COLUMN password_changed_at BIGINT"],
+		];
+
+		for (const [exists, statement] of columns) {
+			try {
+				await exists();
+			} catch {
+				await this.client.unsafe(statement);
+			}
+		}
+
+		await this.widenBackupCodes();
+
+		const now = Date.now();
+		await this.client`UPDATE passwords SET created_at = ${now} WHERE created_at IS NULL`;
+		await this.client`UPDATE passwords SET updated_at = created_at WHERE updated_at IS NULL`;
+		await this.client`UPDATE passwords SET password_changed_at = created_at WHERE password_changed_at IS NULL`;
+	}
+
+	private async widenBackupCodes(): Promise<void> {
+		if (isSqlite()) return;
+
+		const schema = isMysql() ? "DATABASE()" : "current_schema()";
+		const [column] = await this.client.unsafe(
+			`SELECT character_maximum_length AS length FROM information_schema.columns WHERE table_schema = ${schema} AND table_name = 'users' AND column_name = 'backup_codes'`,
+		);
+		if (!column || Number(column.length) >= 255) return;
+
+		await this.client.unsafe(
+			isMysql() ? "ALTER TABLE users MODIFY backup_codes VARCHAR(255)" : "ALTER TABLE users ALTER COLUMN backup_codes TYPE VARCHAR(255)",
+		);
 	}
 
 	private async tablesExist(): Promise<boolean> {
@@ -178,11 +459,29 @@ export class Database {
 		return rows[0] ? normalizeUser(rows[0] as UserRow) : null;
 	}
 
-	async createUser(username: string, email: string, password: string, maxPasswords: number): Promise<void> {
+	async createUser(username: string, email: string, password: string, maxPasswords: number, kdf: string | null = null): Promise<void> {
 		await this.client`
-      INSERT INTO users (username, email, password, max_passwords)
-      VALUES (${username}, ${email}, ${password}, ${maxPasswords})
+      INSERT INTO users (username, email, password, kdf, max_passwords)
+      VALUES (${username}, ${email}, ${password}, ${kdf}, ${maxPasswords})
     `;
+	}
+
+	registerUser(username: string, email: string, password: string, maxPasswords: number, kdf: string | null, maxAccounts: number): Promise<Registration> {
+		const registration = this.registrations.then(async (): Promise<Registration> => {
+			if (maxAccounts > 0 && (await this.userCount()) >= maxAccounts) return "full";
+			if (await this.usernameTaken(username)) return "taken";
+
+			try {
+				await this.createUser(username, email, password, maxPasswords, kdf);
+				return "created";
+			} catch (error) {
+				if (await this.usernameTaken(username)) return "taken";
+				throw error;
+			}
+		});
+		this.registrations = registration.catch(() => undefined);
+
+		return registration;
 	}
 
 	async updateUserPassword(username: string, password: string): Promise<void> {
@@ -195,7 +494,7 @@ export class Database {
 
 	async getPasswords(owner: string): Promise<PasswordRow[]> {
 		const rows = await this.client`
-      SELECT password_id AS id, website, username, password, message
+      SELECT password_id AS id, website, username, password, message, folder, favorite, otp, kind, COALESCE(data, '') AS data, created_at, updated_at, password_changed_at
       FROM passwords
       WHERE owner = ${owner}
     `;
@@ -216,8 +515,8 @@ export class Database {
 
 	async savePassword(owner: string, input: EncryptedPasswordInput): Promise<void> {
 		await this.client`
-      INSERT INTO passwords (owner, website, username, password, message)
-      VALUES (${owner}, ${input.website}, ${input.username}, ${input.password}, ${input.message})
+      INSERT INTO passwords (owner, website, username, password, message, folder, favorite, otp, kind, data, created_at, updated_at, password_changed_at)
+      VALUES (${owner}, ${input.website}, ${input.username}, ${input.password}, ${input.message}, ${input.folder ?? ""}, ${input.favorite ?? ""}, ${input.otp ?? ""}, ${input.kind ?? ""}, ${input.data ?? ""}, ${stamps(input).created}, ${stamps(input).updated}, ${stamps(input).passwordChanged})
     `;
 	}
 
@@ -225,17 +524,87 @@ export class Database {
 		await this.client.begin(async (transaction) => {
 			for (const input of inputs) {
 				await transaction`
-          INSERT INTO passwords (owner, website, username, password, message)
-          VALUES (${owner}, ${input.website}, ${input.username}, ${input.password}, ${input.message})
+          INSERT INTO passwords (owner, website, username, password, message, folder, favorite, otp, kind, data, created_at, updated_at, password_changed_at)
+          VALUES (${owner}, ${input.website}, ${input.username}, ${input.password}, ${input.message}, ${input.folder ?? ""}, ${input.favorite ?? ""}, ${input.otp ?? ""}, ${input.kind ?? ""}, ${input.data ?? ""}, ${stamps(input).created}, ${stamps(input).updated}, ${stamps(input).passwordChanged})
         `;
 			}
 		});
 	}
 
+	async insertPassword(owner: string, input: EncryptedPasswordInput): Promise<number> {
+		return this.client.begin(async (transaction) => {
+			if (isMysql()) {
+				await transaction`
+          INSERT INTO passwords (owner, website, username, password, message, folder, favorite, otp, kind, data, created_at, updated_at, password_changed_at)
+          VALUES (${owner}, ${input.website}, ${input.username}, ${input.password}, ${input.message}, ${input.folder ?? ""}, ${input.favorite ?? ""}, ${input.otp ?? ""}, ${input.kind ?? ""}, ${input.data ?? ""}, ${stamps(input).created}, ${stamps(input).updated}, ${stamps(input).passwordChanged})
+        `;
+				const [row] = await transaction`SELECT LAST_INSERT_ID() AS id`;
+				return Number(row.id);
+			}
+
+			const [row] = await transaction`
+        INSERT INTO passwords (owner, website, username, password, message, folder, favorite, otp, kind, data, created_at, updated_at, password_changed_at)
+        VALUES (${owner}, ${input.website}, ${input.username}, ${input.password}, ${input.message}, ${input.folder ?? ""}, ${input.favorite ?? ""}, ${input.otp ?? ""}, ${input.kind ?? ""}, ${input.data ?? ""}, ${stamps(input).created}, ${stamps(input).updated}, ${stamps(input).passwordChanged})
+        RETURNING password_id AS id
+      `;
+			return Number(row.id);
+		});
+	}
+
+	async getPassword(owner: string, passwordId: number): Promise<PasswordRow | null> {
+		const rows = await this.client`
+      SELECT password_id AS id, website, username, password, message, folder, favorite, otp, kind, COALESCE(data, '') AS data, created_at, updated_at, password_changed_at
+      FROM passwords
+      WHERE owner = ${owner} AND password_id = ${passwordId}
+    `;
+
+		return rows[0] ? { ...(rows[0] as PasswordRow), id: Number(rows[0].id) } : null;
+	}
+
+	async patchPasswords(
+		owner: string,
+		updates: { id: number; fields: Partial<Record<Exclude<keyof EncryptedPasswordInput, "times">, string>> }[],
+	): Promise<boolean> {
+		const now = Date.now();
+		try {
+			await this.client.begin(async (transaction) => {
+				for (const { id, fields } of updates) {
+					const owned = await transaction`SELECT password_id FROM passwords WHERE owner = ${owner} AND password_id = ${id}`;
+					if (owned.length === 0) throw new VaultChangedError();
+
+					await transaction`
+            UPDATE passwords SET
+              website = COALESCE(${fields.website ?? null}, website),
+              username = COALESCE(${fields.username ?? null}, username),
+              password = COALESCE(${fields.password ?? null}, password),
+              message = COALESCE(${fields.message ?? null}, message),
+              folder = COALESCE(${fields.folder ?? null}, folder),
+              favorite = COALESCE(${fields.favorite ?? null}, favorite),
+              otp = COALESCE(${fields.otp ?? null}, otp),
+              kind = COALESCE(${fields.kind ?? null}, kind),
+              data = COALESCE(${fields.data ?? null}, data),
+              updated_at = ${now},
+              password_changed_at = COALESCE(${fields.password !== undefined || fields.data !== undefined ? now : null}, password_changed_at)
+            WHERE owner = ${owner} AND password_id = ${id}
+          `;
+				}
+			});
+		} catch (error) {
+			if (error instanceof VaultChangedError) return false;
+			throw error;
+		}
+
+		return true;
+	}
+
 	async editPassword(owner: string, passwordId: number, input: EncryptedPasswordInput): Promise<void> {
+		const changed = Date.now();
 		await this.client`
       UPDATE passwords
-      SET website = ${input.website}, username = ${input.username}, password = ${input.password}, message = ${input.message}
+      SET website = ${input.website}, username = ${input.username}, password = ${input.password}, message = ${input.message},
+        folder = COALESCE(${input.folder ?? null}, folder), favorite = COALESCE(${input.favorite ?? null}, favorite), otp = COALESCE(${input.otp ?? null}, otp),
+        kind = COALESCE(${input.kind ?? null}, kind), data = COALESCE(${input.data ?? null}, data),
+        updated_at = ${changed}, password_changed_at = ${changed}
       WHERE password_id = ${passwordId} AND owner = ${owner}
     `;
 	}
@@ -248,9 +617,148 @@ export class Database {
 		await this.client`DELETE FROM passwords WHERE owner = ${owner}`;
 	}
 
+	async changeMasterPassword(
+		username: string,
+		password: string,
+		kdf: string,
+		passwords: EncryptedPasswordUpdate[],
+		sharing?: { secrets: string; state: string | null },
+	): Promise<"changed" | "vault-changed" | "items-need-update" | "sharing-needs-update"> {
+		const submittedIds = passwords.map((entry) => entry.id);
+
+		try {
+			await this.client.begin(async (transaction) => {
+				const ownedIds = async () => {
+					const rows = isSqlite()
+						? await transaction`SELECT password_id FROM passwords WHERE owner = ${username}`
+						: await transaction`SELECT password_id FROM passwords WHERE owner = ${username} FOR UPDATE`;
+
+					return rows.map((row: { password_id: number | bigint }) => Number(row.password_id));
+				};
+
+				if (!sameIds(await ownedIds(), submittedIds)) throw new VaultChangedError();
+
+				for (const entry of passwords) {
+					if (entry.kind === undefined || entry.data === undefined) {
+						const [stored] = await transaction`SELECT kind, COALESCE(data, '') AS data FROM passwords WHERE password_id = ${entry.id} AND owner = ${username}`;
+						if (stored && (stored.kind !== "" || stored.data !== "")) throw new ItemsNeedUpdateError();
+
+						await transaction`
+              UPDATE passwords
+              SET website = ${entry.website}, username = ${entry.username}, password = ${entry.password}, message = ${entry.message},
+                folder = ${entry.folder}, favorite = ${entry.favorite}, otp = ${entry.otp}
+              WHERE password_id = ${entry.id} AND owner = ${username}
+            `;
+						continue;
+					}
+
+					await transaction`
+            UPDATE passwords
+            SET website = ${entry.website}, username = ${entry.username}, password = ${entry.password}, message = ${entry.message},
+              folder = ${entry.folder}, favorite = ${entry.favorite}, otp = ${entry.otp}, kind = ${entry.kind}, data = ${entry.data}
+            WHERE password_id = ${entry.id} AND owner = ${username}
+          `;
+				}
+
+				await transaction`UPDATE users SET password = ${password}, kdf = ${kdf} WHERE username = ${username}`;
+
+				const [identity] = await transaction`SELECT state FROM sharing_identities WHERE username = ${username}`;
+				if (identity) {
+					if (!sharing || (identity.state !== null && sharing.state === null)) throw new SharingNeedsUpdateError();
+					await transaction`UPDATE sharing_identities SET secrets = ${sharing.secrets}, state = ${sharing.state} WHERE username = ${username}`;
+				}
+
+				if (!sameIds(await ownedIds(), submittedIds)) throw new VaultChangedError();
+			});
+		} catch (error) {
+			if (error instanceof VaultChangedError) return "vault-changed";
+			if (error instanceof ItemsNeedUpdateError) return "items-need-update";
+			if (error instanceof SharingNeedsUpdateError) return "sharing-needs-update";
+			throw error;
+		}
+
+		return "changed";
+	}
+
+	async webauthnCredentials(owner: string): Promise<WebauthnCredentialRow[]> {
+		const rows = await this.client`SELECT * FROM webauthn_credentials WHERE owner = ${owner} ORDER BY created, name`;
+
+		return rows.map((row: WebauthnCredentialRow) => ({
+			...row,
+			sign_count: Number(row.sign_count),
+			created: dateOnly(row.created) ?? "",
+			last_used: dateOnly(row.last_used),
+		}));
+	}
+
+	async hasWebauthnCredentials(owner: string): Promise<boolean> {
+		const rows = await this.client`SELECT credential_hash FROM webauthn_credentials WHERE owner = ${owner} LIMIT 1`;
+
+		return rows.length > 0;
+	}
+
+	async addWebauthnCredential(
+		owner: string,
+		credential: { hash: string; id: string; publicKey: string; signCount: number; transports: string; name: string },
+	): Promise<boolean> {
+		try {
+			await this.client`
+        INSERT INTO webauthn_credentials (credential_hash, owner, credential_id, public_key, sign_count, transports, name)
+        VALUES (${credential.hash}, ${owner}, ${credential.id}, ${credential.publicKey}, ${credential.signCount}, ${credential.transports}, ${credential.name})
+      `;
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	async useWebauthnCredential(owner: string, hash: string, signCount: number, date: string): Promise<void> {
+		await this.client`UPDATE webauthn_credentials SET sign_count = ${signCount}, last_used = ${date} WHERE owner = ${owner} AND credential_hash = ${hash}`;
+	}
+
+	async renameWebauthnCredential(owner: string, hash: string, name: string): Promise<boolean> {
+		const rows = await this.client`SELECT credential_hash FROM webauthn_credentials WHERE owner = ${owner} AND credential_hash = ${hash}`;
+		if (rows.length === 0) return false;
+
+		await this.client`UPDATE webauthn_credentials SET name = ${name} WHERE owner = ${owner} AND credential_hash = ${hash}`;
+		return true;
+	}
+
+	async deleteWebauthnCredential(owner: string, hash: string): Promise<boolean> {
+		const rows = await this.client`SELECT credential_hash FROM webauthn_credentials WHERE owner = ${owner} AND credential_hash = ${hash}`;
+		if (rows.length === 0) return false;
+
+		await this.client`DELETE FROM webauthn_credentials WHERE owner = ${owner} AND credential_hash = ${hash}`;
+		return true;
+	}
+
+	async setting(name: string, create: () => string): Promise<string> {
+		const cached = this.settings.get(name);
+		if (cached) return cached;
+
+		const [existing] = await this.client`SELECT value FROM settings WHERE name = ${name}`;
+		if (!existing) await this.client`INSERT INTO settings (name, value) VALUES (${name}, ${create()})`.catch(() => undefined);
+
+		const [row] = await this.client`SELECT value FROM settings WHERE name = ${name}`;
+		if (!row) throw new Error(`Setting ${name} could not be stored`);
+		this.settings.set(name, String(row.value));
+		return String(row.value);
+	}
+
+	async consumeBackupCodes(username: string, before: string, after: string | null): Promise<boolean> {
+		const result = await this.client`UPDATE users SET backup_codes = ${after} WHERE username = ${username} AND backup_codes = ${before}`;
+		return result.count === 1;
+	}
+
+	async updateBackupCodes(username: string, codes: string | null): Promise<void> {
+		await this.client`UPDATE users SET backup_codes = ${codes} WHERE username = ${username}`;
+	}
+
 	async deleteAccount(username: string): Promise<void> {
 		await this.client.begin(async (transaction) => {
+			await transaction`DELETE FROM webauthn_credentials WHERE owner = ${username}`;
 			await transaction`DELETE FROM passwords WHERE owner = ${username}`;
+			await this.sharing.removeUser(transaction, username);
 			await transaction`DELETE FROM users WHERE username = ${username}`;
 		});
 	}
@@ -363,17 +871,32 @@ export class Database {
 	}
 
 	async adminAccountStats(): Promise<AdminAccountStats> {
-		const [accounts, passwords, premiumAccounts] = await Promise.all([
+		const [accounts, passwords, premiumAccounts, upgradedAccounts] = await Promise.all([
 			this.client`SELECT COUNT(*) AS amount FROM users`,
 			this.client`SELECT COUNT(*) AS amount FROM passwords`,
 			this.client`SELECT COUNT(*) AS amount FROM users WHERE premium_expires IS NOT NULL`,
+			this.client`SELECT COUNT(*) AS amount FROM users WHERE kdf IS NOT NULL`,
 		]);
 
 		return {
 			accounts: Number(accounts[0]?.amount ?? 0),
 			passwords: Number(passwords[0]?.amount ?? 0),
 			premiumAccounts: Number(premiumAccounts[0]?.amount ?? 0),
+			upgradedAccounts: Number(upgradedAccounts[0]?.amount ?? 0),
 		};
+	}
+
+	async adminSharingStats(): Promise<AdminSharingStats> {
+		const [identities, folders, members, invitations, items] = await Promise.all([
+			this.client`SELECT COUNT(*) AS amount FROM sharing_identities`,
+			this.client`SELECT COUNT(*) AS amount FROM shared_folders`,
+			this.client`SELECT COUNT(*) AS amount FROM folder_members WHERE accepted = 1 AND role <> 'owner'`,
+			this.client`SELECT COUNT(*) AS amount FROM folder_members WHERE accepted = 0`,
+			this.client`SELECT COUNT(*) AS amount FROM shared_items`,
+		]);
+		const amount = (rows: Record<string, unknown>[]) => Number(rows[0]?.amount ?? 0);
+
+		return { identities: amount(identities), folders: amount(folders), members: amount(members), invitations: amount(invitations), items: amount(items) };
 	}
 
 	async adminAccountCount(search: string): Promise<number> {
@@ -389,32 +912,42 @@ export class Database {
 		const pattern = `%${search}%`;
 		const rows = search
 			? await this.client`
-          SELECT u.user_id, u.username, u.email, u.backup_codes, u.created, u.accessed,
-            u.max_passwords, u.premium_expires,
-            (SELECT COUNT(*) FROM passwords p WHERE p.owner = u.username) AS passwords
+          SELECT u.*,
+            (SELECT COUNT(*) FROM passwords p WHERE p.owner = u.username) AS passwords,
+            (SELECT COUNT(*) FROM webauthn_credentials w WHERE w.owner = u.username) AS security_keys,
+            (SELECT COUNT(*) FROM shared_folders f WHERE f.owner = u.username) AS shared_folders
           FROM users u
           WHERE u.username LIKE ${pattern} OR u.email LIKE ${pattern}
           ORDER BY u.user_id DESC
           LIMIT ${limit} OFFSET ${offset}
         `
 			: await this.client`
-          SELECT u.user_id, u.username, u.email, u.backup_codes, u.created, u.accessed,
-            u.max_passwords, u.premium_expires,
-            (SELECT COUNT(*) FROM passwords p WHERE p.owner = u.username) AS passwords
+          SELECT u.*,
+            (SELECT COUNT(*) FROM passwords p WHERE p.owner = u.username) AS passwords,
+            (SELECT COUNT(*) FROM webauthn_credentials w WHERE w.owner = u.username) AS security_keys,
+            (SELECT COUNT(*) FROM shared_folders f WHERE f.owner = u.username) AS shared_folders
           FROM users u
           ORDER BY u.user_id DESC
           LIMIT ${limit} OFFSET ${offset}
         `;
+		const listed = (value: unknown) => (typeof value === "string" ? value.split(";").filter(Boolean).length : 0);
 
 		return rows.map((row: Record<string, unknown>) => ({
-			...row,
 			user_id: Number(row.user_id),
-			passwords: Number(row.passwords),
-			max_passwords: Number(row.max_passwords),
+			username: String(row.username),
+			email: String(row.email),
 			created: dateOnly(row.created) ?? "",
 			accessed: dateOnly(row.accessed) ?? "",
+			passwords: Number(row.passwords),
+			max_passwords: Number(row.max_passwords),
 			premium_expires: dateOnly(row.premium_expires),
-		})) as AdminAccountRow[];
+			upgraded: row.kdf !== null && row.kdf !== undefined,
+			totp: typeof row["2fa_secret"] === "string" && row["2fa_secret"] !== "",
+			yubikeys: listed(row.yubico_otp),
+			security_keys: Number(row.security_keys),
+			backup_codes: listed(row.backup_codes),
+			shared_folders: Number(row.shared_folders),
+		}));
 	}
 
 	async adminUpdateAccount(username: string, email: string | null, maxPasswords: number, disableTwoFactor: boolean, disablePremium: boolean): Promise<void> {
@@ -436,6 +969,7 @@ export class Database {
 		});
 
 		if (disableTwoFactor) {
+			await this.client`DELETE FROM webauthn_credentials WHERE owner = ${username}`;
 			if (isMysql()) {
 				await this.client.unsafe("UPDATE users SET `2fa_secret` = NULL, yubico_otp = NULL, backup_codes = NULL WHERE username = ?", [username]);
 			} else if (isSqlite()) {

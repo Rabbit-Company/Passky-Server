@@ -1,12 +1,14 @@
-import nodemailer from "nodemailer";
 import { statfs } from "node:fs/promises";
 import { freemem, loadavg, totalmem } from "node:os";
 import { Algorithm, RateLimiter } from "@rabbit-company/web-middleware/rate-limit";
 
+import { Cache } from "./cache.ts";
 import { config, type LegacyAction } from "./config.ts";
 import type { Database } from "./database.ts";
 import { legacyResponse, type LegacyResponse } from "./errors.ts";
+import { sendUsernameReminder } from "./mail.ts";
 import type { Maintenance } from "./maintenance.ts";
+import { SecondFactorGuard } from "./second-factor-guard.ts";
 import { apiActionCounter } from "./metrics.ts";
 import {
 	anonymizeIp,
@@ -16,6 +18,7 @@ import {
 	isClientHashValid,
 	isEmailValid,
 	isEncryptedFieldValid,
+	isKdfValid,
 	isUsernameValid,
 	passwordNeedsRehash,
 	verifyClientPassword,
@@ -24,7 +27,7 @@ import {
 } from "./security.ts";
 import { today } from "./time.ts";
 import type { TokenStore } from "./tokens.ts";
-import type { EncryptedPasswordInput, PasswordRow } from "./types.ts";
+import type { EncryptedPasswordInput, EncryptedPasswordUpdate, PasswordRow, UserRow } from "./types.ts";
 
 export interface LegacyRequest {
 	action: string;
@@ -62,6 +65,8 @@ const supportedActions = new Set<LegacyAction>([
 	"removeYubiKey",
 	"upgradeAccount",
 	"getReport",
+	"getKdf",
+	"changeMasterPassword",
 ]);
 
 const requiredFields: Record<LegacyAction, string[]> = {
@@ -83,10 +88,12 @@ const requiredFields: Record<LegacyAction, string[]> = {
 	removeYubiKey: ["auth", "id"],
 	upgradeAccount: ["auth", "license"],
 	getReport: [],
+	getKdf: ["username"],
+	changeMasterPassword: ["auth", "otp", "new_password", "kdf", "passwords"],
 };
 
 function normalizePasswords(passwords: PasswordRow[]): Array<Record<string, unknown>> {
-	return passwords.map((password) => ({
+	return passwords.map(({ created_at: _created, updated_at: _updated, password_changed_at: _changed, ...password }) => ({
 		...password,
 		id: Number(password.id),
 	}));
@@ -120,6 +127,7 @@ export class LegacyApi {
 		private readonly maintenance: Maintenance,
 		private readonly tokens: TokenStore,
 		options: LegacyApiOptions = {},
+		private readonly secondFactors = new SecondFactorGuard(new Cache()),
 	) {
 		this.limiterEnabled = options.limiterEnabled ?? config.limiter.enabled;
 		this.reportsEnabled = options.reportsEnabled ?? config.reports.enabled;
@@ -225,6 +233,10 @@ export class LegacyApi {
 				return this.upgradeAccount(request);
 			case "getReport":
 				return this.getReport();
+			case "getKdf":
+				return this.getKdf(request);
+			case "changeMasterPassword":
+				return this.changeMasterPassword(request);
 		}
 	}
 
@@ -282,6 +294,7 @@ export class LegacyApi {
 		const usernameInput = request.username ?? "";
 		const password = request.password ?? "";
 		const emailInput = request.fields.get("email") ?? "";
+		const kdf = request.fields.get("kdf");
 
 		if (config.account.maxAccounts > 0 && (await this.database.userCount()) >= config.account.maxAccounts) {
 			return legacyResponse(15);
@@ -289,13 +302,23 @@ export class LegacyApi {
 		if (!isUsernameValid(usernameInput)) return legacyResponse(12);
 		if (!isEmailValid(emailInput)) return legacyResponse(6);
 		if (!isClientHashValid(password)) return legacyResponse(5);
+		if (kdf !== null && !isKdfValid(kdf)) return legacyResponse(35);
 
 		const username = usernameInput.toLowerCase();
 		const email = emailInput.toLowerCase();
 
 		if (await this.database.usernameTaken(username)) return legacyResponse(4);
 
-		await this.database.createUser(username, email, await hashClientPassword(password), config.account.maxPasswords);
+		const registration = await this.database.registerUser(
+			username,
+			email,
+			await hashClientPassword(password),
+			config.account.maxPasswords,
+			kdf,
+			config.account.maxAccounts,
+		);
+		if (registration === "full") return legacyResponse(15);
+		if (registration === "taken") return legacyResponse(4);
 
 		return legacyResponse(0);
 	}
@@ -312,9 +335,8 @@ export class LegacyApi {
 
 		if (!user) return legacyResponse(1);
 		if (!(await verifyClientPassword(password, user.password))) return legacyResponse(2);
-		if (!(await verifySecondFactor(request.fields.get("otp"), user["2fa_secret"], user.yubico_otp))) {
-			return legacyResponse(19);
-		}
+		const refused = await this.secondFactor(user, request.fields.get("otp"));
+		if (refused) return refused;
 
 		if (passwordNeedsRehash(user.password)) {
 			await this.database.updateUserPassword(username, await hashClientPassword(password));
@@ -329,6 +351,7 @@ export class LegacyApi {
 		const passwords = normalizePasswords(await this.database.getPasswords(username));
 		const data: Record<string, unknown> = {
 			token,
+			kdf: user.kdf,
 			auth: user["2fa_secret"] !== null,
 			yubico: user.yubico_otp,
 			max_passwords: Number(user.max_passwords),
@@ -403,6 +426,11 @@ export class LegacyApi {
 				username: typeof candidate.username === "string" ? candidate.username : "",
 				password: typeof candidate.password === "string" ? candidate.password : "",
 				message: typeof candidate.message === "string" ? candidate.message : "",
+				folder: typeof candidate.folder === "string" ? candidate.folder : undefined,
+				favorite: typeof candidate.favorite === "string" ? candidate.favorite : undefined,
+				otp: typeof candidate.otp === "string" ? candidate.otp : undefined,
+				kind: typeof candidate.kind === "string" ? candidate.kind : undefined,
+				data: typeof candidate.data === "string" ? candidate.data : undefined,
 			};
 
 			if (!this.validatePasswordInput(input)) valid.push(input);
@@ -544,32 +572,7 @@ export class LegacyApi {
 		const usernames = await this.database.usernamesForEmail(email);
 		if (usernames.length === 0) return legacyResponse(17);
 
-		const transporter = nodemailer.createTransport({
-			host: config.mail.host,
-			port: config.mail.port,
-			secure: config.mail.useTls,
-			auth: {
-				user: config.mail.username,
-				pass: config.mail.password,
-			},
-		});
-
-		try {
-			await transporter.sendMail({
-				from: { name: "Passky", address: config.mail.username },
-				replyTo: config.mail.username,
-				to: email,
-				subject: "Usernames under your email",
-				text: `Usernames registered with your email: ${usernames.join(", ")}`,
-				html: `<p>Usernames registered with your email:</p><ul>${usernames.map((username) => `<li><strong>${escapeHtml(username)}</strong></li>`).join("")}</ul>`,
-			});
-
-			return legacyResponse(0);
-		} catch {
-			return legacyResponse(506);
-		} finally {
-			transporter.close();
-		}
+		return (await sendUsernameReminder(email, usernames)) ? legacyResponse(0) : legacyResponse(506);
 	}
 
 	private async upgradeAccount(request: LegacyRequest): Promise<LegacyResponse> {
@@ -607,6 +610,99 @@ export class LegacyApi {
 			: legacyResponse(31);
 	}
 
+	private async getKdf(request: LegacyRequest): Promise<LegacyResponse> {
+		const usernameInput = request.fields.get("username") ?? "";
+		if (!isUsernameValid(usernameInput)) return legacyResponse(12);
+
+		const user = await this.database.findUser(usernameInput.toLowerCase());
+
+		return legacyResponse(0, { kdf: user?.kdf ?? null });
+	}
+
+	private async changeMasterPassword(request: LegacyRequest): Promise<LegacyResponse> {
+		const usernameInput = request.username ?? "";
+		const password = request.password ?? "";
+		const newPassword = request.fields.get("new_password") ?? "";
+		const kdf = request.fields.get("kdf") ?? "";
+
+		if (!isUsernameValid(usernameInput)) return legacyResponse(12);
+		if (!isClientHashValid(password) || !isClientHashValid(newPassword)) return legacyResponse(5);
+		if (!isKdfValid(kdf)) return legacyResponse(35);
+
+		const passwords = this.parsePasswordUpdates(request.fields.get("passwords") ?? "");
+		if (!Array.isArray(passwords)) return passwords;
+
+		const username = usernameInput.toLowerCase();
+		const user = await this.database.findUser(username);
+
+		if (!user) return legacyResponse(1);
+		if (!(await verifyClientPassword(password, user.password))) return legacyResponse(2);
+		const refused = await this.secondFactor(user, request.fields.get("otp"));
+		if (refused) return refused;
+
+		await this.tokens.revoke(username);
+		request.onAuthenticated?.(username);
+
+		const result = await this.database.changeMasterPassword(username, await hashClientPassword(newPassword), kdf, passwords);
+		if (result === "items-need-update" || result === "sharing-needs-update") return legacyResponse(36);
+
+		return result === "changed" ? legacyResponse(0) : legacyResponse(34);
+	}
+
+	private parsePasswordUpdates(value: string): EncryptedPasswordUpdate[] | LegacyResponse {
+		let parsed: unknown;
+		try {
+			parsed = JSON.parse(value);
+		} catch {
+			return legacyResponse(14);
+		}
+
+		if (!Array.isArray(parsed)) return legacyResponse(14);
+
+		const updates: EncryptedPasswordUpdate[] = [];
+
+		for (const item of parsed) {
+			if (!item || typeof item !== "object") return legacyResponse(14);
+
+			const candidate = item as Record<string, unknown>;
+			if (!Number.isSafeInteger(candidate.id) || (candidate.id as number) < 1) return legacyResponse(10);
+
+			if (typeof candidate.folder !== "string" || typeof candidate.favorite !== "string" || typeof candidate.otp !== "string") return legacyResponse(14);
+
+			const update = {
+				id: candidate.id as number,
+				website: typeof candidate.website === "string" ? candidate.website : "",
+				username: typeof candidate.username === "string" ? candidate.username : "",
+				password: typeof candidate.password === "string" ? candidate.password : "",
+				message: typeof candidate.message === "string" ? candidate.message : "",
+				folder: candidate.folder,
+				favorite: candidate.favorite,
+				otp: candidate.otp,
+				kind: typeof candidate.kind === "string" ? candidate.kind : undefined,
+				data: typeof candidate.data === "string" ? candidate.data : undefined,
+			};
+
+			const inputError = this.validatePasswordInput(update);
+			if (inputError) return inputError;
+
+			updates.push(update);
+		}
+
+		return updates;
+	}
+
+	private async secondFactor(user: UserRow, otp: string | null): Promise<LegacyResponse | null> {
+		if (!user["2fa_secret"] && !user.yubico_otp) return (await this.database.hasWebauthnCredentials(user.username)) ? legacyResponse(19) : null;
+		if (await this.secondFactors.locked(user.username)) return legacyResponse(429);
+
+		if (!(await verifySecondFactor(otp, user["2fa_secret"], user.yubico_otp))) {
+			await this.secondFactors.failed(user.username);
+			return legacyResponse(19);
+		}
+		await this.secondFactors.passed(user.username);
+		return null;
+	}
+
 	private async authorize(request: LegacyRequest): Promise<string | LegacyResponse> {
 		const usernameInput = request.username ?? "";
 		const token = request.password ?? "";
@@ -627,6 +723,11 @@ export class LegacyApi {
 			username: fields.get("username") ?? "",
 			password: fields.get("password") ?? "",
 			message: fields.get("message") ?? "",
+			folder: fields.get("folder") ?? undefined,
+			favorite: fields.get("favorite") ?? undefined,
+			otp: fields.get("otp") ?? undefined,
+			kind: fields.get("kind") ?? undefined,
+			data: fields.get("data") ?? undefined,
 		};
 	}
 
@@ -635,11 +736,16 @@ export class LegacyApi {
 		if (!isEncryptedFieldValid(input.username, 255)) return legacyResponse(301);
 		if (!isEncryptedFieldValid(input.password, 255)) return legacyResponse(302);
 		if (!isEncryptedFieldValid(input.message, 10_000)) return legacyResponse(303);
+		if (!isOptionalFieldValid(input.folder, 255)) return legacyResponse(304);
+		if (!isOptionalFieldValid(input.favorite, 255)) return legacyResponse(305);
+		if (!isOptionalFieldValid(input.otp, 1_024)) return legacyResponse(306);
+		if (!isOptionalFieldValid(input.kind, 255)) return legacyResponse(307);
+		if (!isOptionalFieldValid(input.data, 70_000)) return legacyResponse(308);
 
 		return null;
 	}
 }
 
-function escapeHtml(value: string): string {
-	return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
+function isOptionalFieldValid(value: string | undefined, maximum: number): boolean {
+	return value === undefined || value === "" || isEncryptedFieldValid(value, maximum);
 }

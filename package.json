@@ -1,7 +1,7 @@
 {
 	"name": "passky-server",
 	"description": "Server for Passky (password manager)",
-	"version": "9.0.0",
+	"version": "10.0.0",
 	"private": true,
 	"type": "module",
 	"author": "Rabbit Company",
@@ -30,13 +30,14 @@
 		"@rabbit-company/password-entropy": "^2.1.0",
 		"@rabbit-company/password-generator": "^2.2.0",
 		"@rabbit-company/totp": "^1.0.1",
-		"@rabbit-company/web": "^0.20.0",
-		"@rabbit-company/web-middleware": "^0.20.0",
-		"nodemailer": "^10.1.7"
+		"@rabbit-company/web": "^0.21.0",
+		"@rabbit-company/web-middleware": "^0.21.0",
+		"@rabbit-company/webauthn": "^1.0.1",
+		"nodemailer": "^10.6.2"
 	},
 	"devDependencies": {
-		"@types/bun": "^1.4.3",
+		"@types/bun": "^1.4.5",
 		"@types/nodemailer": "^8.0.2",
-		"typescript": "^5.9.3"
+		"typescript": "^7.0.2"
 	}
 }

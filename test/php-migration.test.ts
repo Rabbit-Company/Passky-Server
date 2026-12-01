@@ -55,6 +55,8 @@ let databaseFile: string;
 let baseUrl: string;
 let server: ReturnType<typeof Bun.spawn>;
 let originalSchema: string[];
+let originalUserColumns: string[];
+let originalPasswordColumns: string[];
 
 async function phpBcrypt(clientHash: string): Promise<string> {
 	const hash = await Bun.password.hash(clientHash.slice(0, 72), {
@@ -73,6 +75,14 @@ function tableSchema(file: string): string[] {
 	database.close();
 
 	return rows.map((row) => row.sql);
+}
+
+function columns(file: string, table: string): string[] {
+	const database = new SQLite(file, { readonly: true });
+	const rows = database.query(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+	database.close();
+
+	return rows.map((row) => row.name);
 }
 
 function freePort(): number {
@@ -167,6 +177,8 @@ beforeAll(async () => {
 	database.close();
 
 	originalSchema = tableSchema(databaseFile);
+	originalUserColumns = columns(databaseFile, "users");
+	originalPasswordColumns = columns(databaseFile, "passwords");
 
 	const port = freePort();
 	baseUrl = `http://127.0.0.1:${port}`;
@@ -240,6 +252,11 @@ describe("upgrade from a PHP-era SQLite database", () => {
 				username: encrypted("b"),
 				password: encrypted("c"),
 				message: encrypted("d"),
+				folder: "",
+				favorite: "",
+				otp: "",
+				kind: "",
+				data: "",
 			},
 			{
 				id: 9,
@@ -247,6 +264,11 @@ describe("upgrade from a PHP-era SQLite database", () => {
 				username: encrypted("f"),
 				password: encrypted("g"),
 				message: encrypted("h"),
+				folder: "",
+				favorite: "",
+				otp: "",
+				kind: "",
+				data: "",
 			},
 		]);
 
@@ -314,7 +336,7 @@ describe("upgrade from a PHP-era SQLite database", () => {
 		const passwords = listed.passwords as Array<Record<string, unknown>>;
 
 		expect(passwords).toHaveLength(3);
-		expect(passwords[0]).toEqual({ id: 9, ...fields });
+		expect(passwords[0]).toEqual({ id: 9, ...fields, folder: "", favorite: "", otp: "", kind: "", data: "" });
 		expect(passwords.map((password) => typeof password.id)).toEqual(["number", "number", "number"]);
 	});
 
@@ -359,10 +381,69 @@ describe("upgrade from a PHP-era SQLite database", () => {
 		database.close();
 	});
 
-	test("leaves the PHP table definitions untouched and shuts down cleanly", async () => {
+	test("reports legacy key derivation for migrated accounts", async () => {
+		await expect(api("getKdf", { fields: { username: "legacyuser" } })).resolves.toMatchObject({ error: 0, kdf: null });
+
+		const login = await api("getToken", { username: "legacyuser", password: legacyHash, fields: { otp: "" } });
+		expect(login.kdf).toBeNull();
+	});
+
+	test("upgrades a migrated bcrypt account to new key derivation", async () => {
+		const kdf = "$argon2id$v=19$m=65536,t=3,p=4$c29tZXJhbmRvbXNhbHQxMg";
+		const upgradedHash = "4".repeat(128);
+		const listed = await api("getPasswords", { username: "legacyuser", password: await token("legacyuser", legacyHash), fields: {} });
+		const ids = (listed.passwords as Array<{ id: number }>).map((entry) => entry.id);
+		const passwords = ids.map((id) => ({
+			id,
+			website: encrypted("u"),
+			username: encrypted("u"),
+			password: encrypted("u"),
+			message: encrypted("u"),
+			folder: encrypted("v"),
+			favorite: encrypted("w"),
+			otp: encrypted("x"),
+		}));
+
+		await expect(
+			api("changeMasterPassword", {
+				username: "legacyuser",
+				password: legacyHash,
+				fields: { otp: "", new_password: upgradedHash, kdf, passwords: JSON.stringify(passwords) },
+			}),
+		).resolves.toMatchObject({ error: 0 });
+
+		const login = await api("getToken", { username: "legacyuser", password: upgradedHash, fields: { otp: "" } });
+		expect(login.kdf).toBe(kdf);
+		expect((login.passwords as Array<{ id: number }>).map((entry) => entry.id)).toEqual(ids);
+		await expect(api("getKdf", { fields: { username: "legacyuser" } })).resolves.toMatchObject({ kdf });
+	});
+
+	test("adds only the new columns to the PHP tables and shuts down cleanly", async () => {
 		server.kill("SIGTERM");
 
 		expect(await server.exited).toBe(0);
-		expect(tableSchema(databaseFile)).toEqual(originalSchema);
+
+		expect(tableSchema(databaseFile)[0]).toBe(originalSchema[0]);
+		expect(columns(databaseFile, "users")).toEqual([...originalUserColumns, "kdf"]);
+		expect(columns(databaseFile, "passwords")).toEqual([
+			...originalPasswordColumns,
+			"folder",
+			"favorite",
+			"otp",
+			"kind",
+			"data",
+			"created_at",
+			"updated_at",
+			"password_changed_at",
+		]);
+
+		const database = new SQLite(databaseFile, { readonly: true });
+		const missing = database
+			.query("SELECT COUNT(*) AS count FROM passwords WHERE created_at IS NULL OR updated_at IS NULL OR password_changed_at IS NULL")
+			.get() as { count: number };
+		const stored = database.query("SELECT COUNT(*) AS count FROM passwords").get() as { count: number };
+		database.close();
+		expect(stored.count).toBeGreaterThan(0);
+		expect(missing.count).toBe(0);
 	});
 });

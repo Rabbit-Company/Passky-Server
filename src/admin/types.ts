@@ -1,5 +1,5 @@
 import type { ReportSnapshot } from "../maintenance.ts";
-import type { AdminAccountRow, AdminAccountStats, AdminLicenseStats, LicenseRow } from "../types.ts";
+import type { AdminAccountRow, AdminAccountStats, AdminLicenseStats, AdminSharingStats, LicenseRow } from "../types.ts";
 
 export type AdminSection = "overview" | "accounts" | "licenses" | "reports" | "health" | "system";
 
@@ -60,5 +60,6 @@ export interface AdminPageData {
 	search: string;
 	section: AdminSection;
 	serverOrigin: string;
+	sharingStats: AdminSharingStats;
 	system: SystemSummary;
 }

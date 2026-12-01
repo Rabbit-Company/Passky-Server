@@ -24,7 +24,7 @@ await database.initialize();
 const maintenance = new Maintenance(database);
 await maintenance.start();
 
-const { app, legacyApi } = createApp(database, maintenance);
+const { app, legacyApi, api } = createApp(database, maintenance);
 const adminEntropy = configuredAdminPasswordEntropy();
 
 if (adminEntropy !== null && adminEntropy < 60) {
@@ -38,11 +38,14 @@ const server = await app.listen({
 });
 
 console.log(`Passky Server ${config.version} listening on ${config.host}:${config.port}`);
+if (!api.webauthn) console.log("Security keys are disabled. Set WEBAUTHN_RP_ID to enable them.");
 
 async function shutdown(signal: string): Promise<void> {
 	console.log(`Received ${signal}; shutting down Passky Server.`);
 	maintenance.stop();
 	legacyApi.close();
+	api.limiter.clear();
+	api.cache.close();
 	await server.stop();
 	await database.close();
 }

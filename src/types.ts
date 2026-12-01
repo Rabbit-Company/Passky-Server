@@ -3,6 +3,7 @@ export interface UserRow {
 	username: string;
 	email: string;
 	password: string;
+	kdf: string | null;
 	"2fa_secret": string | null;
 	yubico_otp: string | null;
 	backup_codes: string | null;
@@ -18,6 +19,20 @@ export interface PasswordRow {
 	username: string;
 	password: string;
 	message: string;
+	folder: string;
+	favorite: string;
+	otp: string;
+	kind: string;
+	data: string;
+	created_at: number | bigint | null;
+	updated_at: number | bigint | null;
+	password_changed_at: number | bigint | null;
+}
+
+export interface EntryTimes {
+	created?: number;
+	updated?: number;
+	passwordChanged?: number;
 }
 
 export interface LicenseRow {
@@ -33,6 +48,19 @@ export interface EncryptedPasswordInput {
 	username: string;
 	password: string;
 	message: string;
+	folder?: string | undefined;
+	favorite?: string | undefined;
+	otp?: string | undefined;
+	kind?: string | undefined;
+	data?: string | undefined;
+	times?: EntryTimes | undefined;
+}
+
+export interface EncryptedPasswordUpdate extends EncryptedPasswordInput {
+	id: number;
+	folder: string;
+	favorite: string;
+	otp: string;
 }
 
 export interface ReportRow {
@@ -44,21 +72,47 @@ export interface AdminAccountRow {
 	user_id: number;
 	username: string;
 	email: string;
-	backup_codes: string | null;
 	created: string;
 	accessed: string;
 	passwords: number;
 	max_passwords: number;
 	premium_expires: string | null;
+	upgraded: boolean;
+	totp: boolean;
+	yubikeys: number;
+	security_keys: number;
+	backup_codes: number;
+	shared_folders: number;
 }
 
 export interface AdminAccountStats {
 	accounts: number;
 	passwords: number;
 	premiumAccounts: number;
+	upgradedAccounts: number;
+}
+
+export interface AdminSharingStats {
+	identities: number;
+	folders: number;
+	members: number;
+	invitations: number;
+	items: number;
 }
 
 export interface AdminLicenseStats {
 	licenses: number;
 	unusedLicenses: number;
+}
+
+export interface WebauthnCredentialRow {
+	credential_hash: string;
+	owner: string;
+	credential_id: string;
+	public_key: string;
+	sign_count: number | bigint;
+	transports: string;
+	name: string;
+	created: string;
+	last_used: string | null;
 }

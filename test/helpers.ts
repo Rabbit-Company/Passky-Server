@@ -57,15 +57,15 @@ export async function expectError(response: Promise<Response>, error: number): P
 }
 
 export function encryptedFields(
-	overrides: Partial<Record<"website" | "username" | "password" | "message", string>> = {},
-): EncryptedPasswordInput & Record<string, string> {
+	overrides: Partial<Record<"website" | "username" | "password" | "message" | "folder" | "favorite" | "otp" | "kind" | "data", string>> = {},
+): Required<Pick<EncryptedPasswordInput, "website" | "username" | "password" | "message">> & Record<string, string> {
 	return {
 		website: encryptedValue,
 		username: encryptedValue,
 		password: encryptedValue,
 		message: encryptedValue,
 		...overrides,
-	} as EncryptedPasswordInput & Record<string, string>;
+	};
 }
 
 export async function createFixture(
@@ -187,6 +187,8 @@ export async function createFixture(
 
 	async function close(): Promise<void> {
 		created.legacyApi.close();
+		created.api.limiter.clear();
+		created.api.cache.close();
 		maintenance.stop();
 		await database.close();
 	}
@@ -196,6 +198,7 @@ export async function createFixture(
 		adminSession,
 		apiRequest,
 		app: created.app,
+		api: created.api,
 		close,
 		createAccount,
 		createAuthenticatedAccount,

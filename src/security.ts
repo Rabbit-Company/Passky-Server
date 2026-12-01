@@ -11,9 +11,33 @@ const USERNAME_PATTERN = /^[a-z0-9._]{6,30}$/i;
 const EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z0-9-]{2,}$/i;
 const CLIENT_HASH_PATTERN = /^[a-z0-9]{128}$/i;
 const YUBICO_OTP_PATTERN = /^[cbdefghijklnrtuv]{44}$/i;
+const KDF_PATTERN = /^\$argon2id\$v=19\$m=(\d{1,7}),t=(\d{1,2}),p=(\d{1,2})\$[A-Za-z0-9+/]{22}$/;
+
+export const kdfLimits = {
+	memory: { min: 19_456, max: 262_144 },
+	iterations: { min: 2, max: 16 },
+	parallelism: { min: 1, max: 16 },
+} as const;
 
 export function isUsernameValid(username: string): boolean {
 	return USERNAME_PATTERN.test(username);
+}
+
+export function isKdfValid(kdf: string): boolean {
+	const parameters = kdf.match(KDF_PATTERN);
+	if (!parameters) return false;
+
+	const [memory, iterations, parallelism] = parameters.slice(1).map(Number) as [number, number, number];
+
+	return (
+		memory >= kdfLimits.memory.min &&
+		memory <= kdfLimits.memory.max &&
+		iterations >= kdfLimits.iterations.min &&
+		iterations <= kdfLimits.iterations.max &&
+		parallelism >= kdfLimits.parallelism.min &&
+		parallelism <= kdfLimits.parallelism.max &&
+		memory >= parallelism * 8
+	);
 }
 
 export function isEmailValid(email: string): boolean {
@@ -57,8 +81,25 @@ export function generateToken(): string {
 	return Blake2b.hash(PasswordGenerator.generate(64), undefined, 32);
 }
 
+const BACKUP_CODE_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
+
+function backupCode(): string {
+	const characters: string[] = [];
+	const limit = 256 - (256 % BACKUP_CODE_ALPHABET.length);
+	while (characters.length < 12) {
+		for (const byte of crypto.getRandomValues(new Uint8Array(16))) {
+			if (byte < limit && characters.length < 12) characters.push(BACKUP_CODE_ALPHABET[byte % BACKUP_CODE_ALPHABET.length]!);
+		}
+	}
+	return [0, 4, 8].map((start) => characters.slice(start, start + 4).join("")).join("-");
+}
+
 export function generateBackupCodes(): string {
-	return Array.from({ length: 10 }, () => String(PasswordGenerator.randRange(100_000, 1_000_000))).join(";");
+	return Array.from({ length: 10 }, backupCode).join(";");
+}
+
+export function normalizeBackupCode(code: string): string {
+	return code.toLowerCase().replace(/[\s-]/g, "");
 }
 
 export function generateNonce(): string {

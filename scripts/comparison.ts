@@ -1,0 +1,183 @@
+import { join } from "node:path";
+
+type Tone = "good" | "bad" | "mixed" | "plain";
+type Cell = [text: string, tone: Tone];
+
+const managers = ["Passky", "Bitwarden", "NordPass", "Dashlane", "1Password", "LastPass"];
+
+const yes: Cell = ["Yes", "good"];
+const no: Cell = ["No", "bad"];
+const price = (text: string): Cell => [text, "plain"];
+
+const rows: [string, Cell[]][] = [
+	["Premium price", [price("$2.00/mo"), price("$1.65/mo"), price("€2.99/mo"), price("€3.93/mo"), price("$3.99/mo"), price("$3.00/mo")]],
+	[
+		"Free plan",
+		[
+			["100 passwords", "mixed"],
+			["Unlimited", "good"],
+			["1 active device", "mixed"],
+			["None", "bad"],
+			["None", "bad"],
+			["1 device type", "mixed"],
+		],
+	],
+	["Passkeys", [yes, yes, yes, yes, yes, yes]],
+	["Authenticator codes", [yes, ["Premium", "mixed"], ["Premium", "mixed"], yes, yes, ["No¹", "bad"]]],
+	["Security keys for 2FA", [yes, yes, yes, ["No²", "bad"], yes, ["Premium", "mixed"]]],
+	["SSH agent", [yes, yes, no, no, yes, no]],
+	["Linux app", [yes, yes, yes, no, yes, no]],
+	[
+		"Encryption",
+		[
+			["XChaCha20-\nPoly1305", "good"],
+			["AES-256³", "mixed"],
+			["XChaCha20", "good"],
+			["AES-256", "mixed"],
+			["AES-256-GCM", "mixed"],
+			["AES-256", "mixed"],
+		],
+	],
+	[
+		"Key derivation",
+		[
+			["Argon2id", "good"],
+			["PBKDF2 or\nArgon2id", "mixed"],
+			["Argon2id", "good"],
+			["Argon2d", "good"],
+			["PBKDF2⁴", "mixed"],
+			["PBKDF2", "bad"],
+		],
+	],
+	["Open source", [yes, yes, no, ["Partial⁵", "mixed"], no, no]],
+	["Self-hosting", [yes, ["Paid features\nneed a license", "mixed"], no, no, no, no]],
+	["Password sharing", [yes, yes, yes, yes, yes, yes]],
+	["Sharing on free plan", [yes, ["1 person", "mixed"], no, no, no, ["One-to-one", "mixed"]]],
+	[
+		"Sharing encryption",
+		[
+			["X25519 +\nML-KEM-768⁶", "good"],
+			["RSA-2048", "mixed"],
+			["X25519", "mixed"],
+			["RSA-2048", "mixed"],
+			["RSA-2048", "mixed"],
+			["RSA-2048", "mixed"],
+		],
+	],
+];
+
+const notes = [
+	"Personal plans, price per month with yearly billing, without first-year discounts. NordPass and Dashlane in EUR as listed for EU visitors. Checked December 2026.",
+	"¹ LastPass keeps 2FA codes in the vault only on its Teams and Business plans.",
+	"² Dashlane uses security keys only for passwordless sign-in, not as a second factor.",
+	"³ Bitwarden accounts created from November 2026 use a newer encryption scheme.",
+	"⁴ 1Password adds a random 128-bit Secret Key to the master password.",
+	"⁵ Dashlane publishes the source of its mobile apps under a non-commercial licence.",
+	"⁶ ML-KEM-768 keeps shared passwords safe against future quantum computers, which could break RSA and X25519.",
+];
+
+const themes = {
+	light: {
+		background: "#ffffff",
+		header: "#f6f8fa",
+		border: "#d0d7de",
+		highlight: "#ddf4ff",
+		highlightBorder: "#54aeff",
+		text: "#1f2328",
+		muted: "#59636e",
+		good: "#1a7f37",
+		bad: "#cf222e",
+		mixed: "#9a6700",
+	},
+	dark: {
+		background: "#0d1117",
+		header: "#151b23",
+		border: "#30363d",
+		highlight: "#0f2847",
+		highlightBorder: "#1f6feb",
+		text: "#e6edf3",
+		muted: "#9198a1",
+		good: "#3fb950",
+		bad: "#f85149",
+		mixed: "#d29922",
+	},
+};
+
+const labelWidth = 262;
+const columnWidth = 148;
+const headerHeight = 60;
+const rowHeight = 50;
+const margin = 10;
+const width = margin * 2 + labelWidth + columnWidth * managers.length;
+const tableHeight = headerHeight + rowHeight * rows.length;
+const height = margin + tableHeight + 22 + notes.length * 22;
+
+function escape(text: string): string {
+	return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function flat(text: string): string {
+	return text.replace("-\n", "-").replace("\n", " ");
+}
+
+function center(column: number): number {
+	return margin + labelWidth + columnWidth * column + columnWidth / 2;
+}
+
+function cell(text: string, x: number, middle: number, color: string): string {
+	const lines = text.split("\n");
+	const size = lines.length > 1 ? 15 : 17;
+	const first = middle + 6 - ((lines.length - 1) * (size + 2)) / 2;
+	const spans = lines.map((line, index) => `<tspan x="${x}" y="${first + index * (size + 2)}">${escape(line)}</tspan>`).join("");
+
+	return `<text text-anchor="middle" font-size="${size}" font-weight="600" fill="${color}">${spans}</text>`;
+}
+
+function render(theme: (typeof themes)[keyof typeof themes]): string {
+	const description = rows.map(([label, cells]) => `${label}: ${cells.map(([text], index) => `${managers[index]} ${flat(text)}`).join(", ")}.`).join(" ");
+	const parts = [
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="title description" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">`,
+		`<title id="title">Passky compared with other password managers</title>`,
+		`<desc id="description">${escape(description)}</desc>`,
+		`<rect x="${margin}" y="${margin}" width="${width - margin * 2}" height="${tableHeight}" rx="12" fill="${theme.background}" stroke="${theme.border}"/>`,
+		`<path d="M${margin + 12} ${margin}H${width - margin - 12}a12 12 0 0 1 12 12V${margin + headerHeight}H${margin}V${margin + 12}a12 12 0 0 1 12-12Z" fill="${theme.header}"/>`,
+		`<rect x="${margin + labelWidth}" y="${margin}" width="${columnWidth}" height="${tableHeight}" fill="${theme.highlight}"/>`,
+	];
+
+	managers.forEach((name, index) =>
+		parts.push(
+			`<text x="${center(index)}" y="${margin + 36}" text-anchor="middle" font-size="20" font-weight="700" fill="${theme.text}">${escape(name)}</text>`,
+		),
+	);
+
+	rows.forEach(([label, cells], row) => {
+		const top = margin + headerHeight + rowHeight * row;
+		const middle = top + rowHeight / 2;
+		parts.push(`<line x1="${margin}" y1="${top}" x2="${width - margin}" y2="${top}" stroke="${theme.border}"/>`);
+		parts.push(`<text x="${margin + 18}" y="${middle + 6}" font-size="17" font-weight="600" fill="${theme.text}">${escape(label)}</text>`);
+		cells.forEach(([text, tone], column) => parts.push(cell(text, center(column), middle, tone === "plain" ? theme.text : theme[tone])));
+	});
+
+	parts.push(
+		`<rect x="${margin + labelWidth}" y="${margin}" width="${columnWidth}" height="${tableHeight}" fill="none" stroke="${theme.highlightBorder}" stroke-width="2"/>`,
+	);
+	notes.forEach((note, index) =>
+		parts.push(`<text x="${margin + 4}" y="${margin + tableHeight + 26 + index * 22}" font-size="14" fill="${theme.muted}">${escape(note)}</text>`),
+	);
+	parts.push("</svg>");
+
+	return `${parts.join("\n")}\n`;
+}
+
+function markdown(): string {
+	const header = `| Feature | ${managers.join(" | ")} |`;
+	const divider = `| --- | ${managers.map(() => ":---:").join(" | ")} |`;
+	const body = rows.map(([label, cells]) => `| ${label} | ${cells.map(([text]) => flat(text)).join(" | ")} |`);
+
+	return [header, divider, ...body].join("\n");
+}
+
+const folder = join(import.meta.dir, "..", "docs", "images");
+for (const [name, theme] of Object.entries(themes)) await Bun.write(join(folder, `comparison-${name}.svg`), render(theme));
+
+console.log(markdown());
