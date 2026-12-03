@@ -4,7 +4,7 @@ import { Algorithm, RateLimiter } from "@rabbit-company/web-middleware/rate-limi
 
 import { Cache } from "./cache.ts";
 import { config, type LegacyAction } from "./config.ts";
-import type { Database } from "./database.ts";
+import { VaultIndexRequiredError, type Database } from "./database.ts";
 import { legacyResponse, type LegacyResponse } from "./errors.ts";
 import { sendUsernameReminder } from "./mail.ts";
 import type { Maintenance } from "./maintenance.ts";
@@ -196,6 +196,15 @@ export class LegacyApi {
 	}
 
 	private async dispatch(action: LegacyAction, request: LegacyRequest): Promise<LegacyResponse> {
+		try {
+			return await this.run(action, request);
+		} catch (error) {
+			if (error instanceof VaultIndexRequiredError) return legacyResponse(37);
+			throw error;
+		}
+	}
+
+	private async run(action: LegacyAction, request: LegacyRequest): Promise<LegacyResponse> {
 		switch (action) {
 			case "getInfo":
 				return this.getInfo();

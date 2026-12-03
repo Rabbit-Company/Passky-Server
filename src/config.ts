@@ -116,7 +116,7 @@ const limiterEnvironmentNames: Record<keyof typeof limiterDefaults, string> = {
 export type LegacyAction = keyof typeof limiterDefaults;
 
 export const config = {
-	version: "10.0.0",
+	version: "10.1.0",
 	host: env("SERVER_HOST", "0.0.0.0"),
 	port: integer("SERVER_PORT", 80, 1),
 	location: env("SERVER_LOCATION", "US"),

@@ -26,10 +26,10 @@ interface Person {
 
 async function person(username: string): Promise<Person> {
 	const token = await api.signedInAccount(username);
-	const signingKey = random(32);
+	const signingKey = random(2624);
 	const reply = await api.request("PUT", "/sharing/identity", {
 		token,
-		body: { password: clientHash, bundle: { version: 1, username, signingKey, encryptionKey: random(1216) }, signature: random(64), secrets: random(200) },
+		body: { password: clientHash, bundle: { version: 2, username, signingKey, encryptionKey: random(1216) }, signature: random(4691), secrets: random(200) },
 	});
 	expect(reply.status).toBe(201);
 
@@ -39,7 +39,7 @@ async function person(username: string): Promise<Person> {
 function manifest(id: string, owner: Person, members: { person: Person; role: string }[], revision = 1, epoch = 1, previous: string | null = null) {
 	return {
 		manifest: {
-			version: 1,
+			version: 2,
 			folderId: id,
 			revision,
 			epoch,
@@ -50,16 +50,16 @@ function manifest(id: string, owner: Person, members: { person: Person; role: st
 			],
 			previous,
 		},
-		signature: random(64),
+		signature: random(4691),
 	};
 }
 
 function grant(id: string, epoch: number, recipient: Person, sender: Person) {
-	return { folderId: id, epoch, recipient: recipient.username, sender: sender.username, ciphertext: random(1120), key: random(60), signature: random(64) };
+	return { folderId: id, epoch, recipient: recipient.username, sender: sender.username, ciphertext: random(1120), key: random(60), signature: random(4691) };
 }
 
 function item(id: string, epoch: number, author: Person, uid = folderId(), revision = 1) {
-	return { uid, folderId: id, epoch, revision, author: author.username, entry: entry(), signature: random(64) };
+	return { uid, folderId: id, epoch, revision, author: author.username, entry: entry(), signature: random(4691) };
 }
 
 async function folder(owner: Person, members: { person: Person; role: string }[]) {
@@ -81,8 +81,8 @@ describe("sharing identities", () => {
 	test("need the master password and can be set up once", async () => {
 		const token = await api.signedInAccount("anauser");
 		const body = {
-			bundle: { version: 1, username: "anauser", signingKey: random(32), encryptionKey: random(1216) },
-			signature: random(64),
+			bundle: { version: 2, username: "anauser", signingKey: random(2624), encryptionKey: random(1216) },
+			signature: random(4691),
 			secrets: random(200),
 		};
 
@@ -96,20 +96,73 @@ describe("sharing identities", () => {
 		const token = await api.signedInAccount("anauser");
 		const valid = {
 			password: clientHash,
-			bundle: { version: 1, username: "anauser", signingKey: random(32), encryptionKey: random(1216) },
-			signature: random(64),
+			bundle: { version: 2, username: "anauser", signingKey: random(2624), encryptionKey: random(1216) },
+			signature: random(4691),
 			secrets: random(200),
 		};
 
 		for (const bundle of [
 			{ ...valid.bundle, username: "bobuser" },
-			{ ...valid.bundle, signingKey: random(33) },
+			{ ...valid.bundle, signingKey: random(2625) },
 			{ ...valid.bundle, encryptionKey: random(1184) },
-			{ ...valid.bundle, version: 2 },
+			{ ...valid.bundle, version: 1 },
 		]) {
 			api.expectFailure(await api.request("PUT", "/sharing/identity", { token, body: { ...valid, bundle } }), 422, "VALIDATION_FAILED");
 		}
-		api.expectFailure(await api.request("PUT", "/sharing/identity", { token, body: { ...valid, signature: random(63) } }), 422, "VALIDATION_FAILED");
+		api.expectFailure(await api.request("PUT", "/sharing/identity", { token, body: { ...valid, signature: random(4690) } }), 422, "VALIDATION_FAILED");
+	});
+
+	test("refuse Ed25519-only keys and signatures from sharing version 1", async () => {
+		const token = await api.signedInAccount("anauser");
+		const legacy = { version: 2, username: "anauser", signingKey: random(32), encryptionKey: random(1216) };
+		const body = { password: clientHash, bundle: legacy, signature: random(4691), secrets: random(200) };
+
+		api.expectFailure(await api.request("PUT", "/sharing/identity", { token, body }), 422, "VALIDATION_FAILED");
+		api.expectFailure(
+			await api.request("PUT", "/sharing/identity", { token, body: { ...body, bundle: { ...legacy, signingKey: random(2624) }, signature: random(64) } }),
+			422,
+			"VALIDATION_FAILED",
+		);
+	});
+
+	test("remove sharing version 1 data when the server starts, and keep version 2", async () => {
+		const ana = await person("anauser");
+		const sharing = fixture.database.sharing;
+		const legacyFolder = "l".repeat(22);
+		const now = Date.now();
+
+		await sharing.createIdentity(
+			"olduser",
+			JSON.stringify({ version: 1, username: "olduser", signingKey: random(32), encryptionKey: random(1216) }),
+			random(64),
+			"secrets",
+		);
+		await sharing.createFolder(
+			{
+				folderId: legacyFolder,
+				owner: "olduser",
+				manifest: JSON.stringify({ manifest: { version: 1 }, signature: random(64) }),
+				revision: 1,
+				epoch: 1,
+				name: "name",
+				createdAt: now,
+				updatedAt: now,
+			},
+			[
+				{ username: "olduser", role: "owner", grant: "grant" },
+				{ username: "anauser", role: "viewer", grant: "grant" },
+			],
+		);
+		expect(await sharing.insertItem(legacyFolder, 1, { uid: "i".repeat(22), item: "item", author: "olduser" })).toBe(true);
+		expect(await sharing.items(legacyFolder)).toHaveLength(1);
+
+		await sharing.removeLegacy();
+
+		expect(await sharing.identity("olduser")).toBeNull();
+		expect(await sharing.folder(legacyFolder)).toBeNull();
+		expect(await sharing.member(legacyFolder, "anauser")).toBeNull();
+		expect(await sharing.items(legacyFolder)).toEqual([]);
+		expect(JSON.parse((await sharing.identity("anauser"))!.bundle)).toMatchObject({ version: 2, signingKey: ana.signingKey });
 	});
 
 	test("give your own secrets only to you and the public part to others", async () => {
@@ -147,7 +200,7 @@ describe("shared folders", () => {
 
 		api.expectFailure(await create({ manifest: manifest(id, bob, [{ person: ana, role: "editor" }]), grants }), 422, "VALIDATION_FAILED");
 		api.expectFailure(
-			await create({ manifest: manifest(id, ana, [{ person: { ...bob, signingKey: random(32) }, role: "editor" }]), grants }),
+			await create({ manifest: manifest(id, ana, [{ person: { ...bob, signingKey: random(2624) }, role: "editor" }]), grants }),
 			422,
 			"VALIDATION_FAILED",
 		);

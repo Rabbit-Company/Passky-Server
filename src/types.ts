@@ -11,6 +11,8 @@ export interface UserRow {
 	premium_expires: string | null;
 	created: string;
 	accessed: string;
+	vault_index?: string | null;
+	vault_index_revision?: number | bigint;
 }
 
 export interface PasswordRow {
@@ -54,6 +56,12 @@ export interface EncryptedPasswordInput {
 	kind?: string | undefined;
 	data?: string | undefined;
 	times?: EntryTimes | undefined;
+}
+
+/** A new encrypted vault index and the index revision the change was based on. */
+export interface VaultIndexUpdate {
+	data: string;
+	revision: number;
 }
 
 export interface EncryptedPasswordUpdate extends EncryptedPasswordInput {

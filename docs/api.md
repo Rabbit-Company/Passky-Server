@@ -37,6 +37,8 @@ The `code` never changes, so clients can react to it. The `message` is written f
 | `NOT_FOUND`                          | 404      | The endpoint or resource does not exist                                     |
 | `USERNAME_TAKEN`                     | 409      | Choose another username                                                     |
 | `VAULT_CHANGED`                      | 409      | Another device changed the vault. Load it again and retry                   |
+| `VAULT_INDEX_CHANGED`                | 409      | The vault index moved on. Load the vault again and retry                    |
+| `CLIENT_UPDATE_REQUIRED`             | 409      | The vault has an index, so changes must send one. Update the client         |
 | `RATE_LIMITED`                       | 429      | Wait for the seconds in `Retry-After`                                       |
 | `MAIL_DISABLED`, `WEBAUTHN_DISABLED` | 503      | The feature is turned off on this server                                    |
 
@@ -61,16 +63,27 @@ Sessions end after 30 minutes without requests and after 12 hours at most. `DELE
 | `PATCH /passwords`                     | Change fields of many passwords at once, for example moving them to a folder |
 | `POST /passwords/import`               | Store many passwords at once                                                 |
 | `DELETE /passwords`                    | Delete every password                                                        |
+| `PUT /passwords/index`                 | Save the vault index without changing any password                           |
 
 `website`, `username`, `password` and `message` are required. `folder`, `favorite`, `otp`, `kind` and `data` are optional and default to an empty string. Batch changes and imports are applied completely or not at all. The legacy `?action=` API accepts the same optional fields on `savePassword`, `editPassword`, `importPasswords` and `changeMasterPassword`, and answers `307` or `308` when `kind` or `data` is invalid.
 
-Every stored password also carries `createdAt`, `updatedAt` and `passwordChangedAt` (ISO 8601). The server sets them:
+Every stored password also carries `createdAt`, `updatedAt` and `passwordChangedAt` (ISO 8601). Clients that keep a vault index send all three with every change and the server stores them as sent, to the millisecond, as long as each is between the year 2000 and one day from now. When a client sends none, the server sets them:
 
 - `updatedAt` moves on every change.
 - `passwordChangedAt` moves only when `password` or `data` changes, so moving an item to a folder does not count. Replacing a password with `PUT` always counts as a change.
 - Changing the master password re-encrypts items without touching any of the three.
 - Imports may send the original `createdAt`, `updatedAt` and `passwordChangedAt` of another password manager. Each must be between the year 2000 and now.
 - Items stored before these fields existed get the time of the server upgrade.
+
+### Vault index
+
+The vault index lets a device notice when the server leaves out an item, brings back an older copy of one or changes one. The client builds it: a short hash of every encrypted item with its three times, encrypted with the vault key. The server only stores it and can not read it.
+
+- `GET /passwords` answers `{ passwords, index }`. `index` is `{ data, revision }`, or `null` while the account has none. The passwords and the index are read together, so they always belong to the same state of the vault.
+- Every change to the vault (`POST`, `PUT` and `DELETE /passwords/{id}`, `PATCH`, `DELETE /passwords`, `POST /passwords/import` and `PUT /account/master-password`) sends `index: { data, revision }` with the new encrypted index and the revision it was built on. `DELETE /passwords/{id}` takes it as its JSON body.
+- The server applies the change and the new index together, and the revision grows by one. When the revision sent is no longer the current one, nothing changes and the answer is `409 VAULT_INDEX_CHANGED`. The client then loads the vault again, applies its change to the new state and retries.
+- `PUT /passwords/index` saves an index without changing items: the first index of an account (with revision `0`), or a new one after the owner accepted the vault as the server has it. It answers with the new `revision`.
+- Once an account has an index, changes without one are refused with `409 CLIENT_UPDATE_REQUIRED`, and the legacy API answers error `37`, so an older client can not change the vault without updating the index. Reading still works.
 
 ## Sharing
 
@@ -88,7 +101,8 @@ Sharing is end-to-end encrypted, and the server never sees a folder key or a sha
 | `POST /sharing/folders/{id}/items`                | Add an item                                                                                            |
 | `PUT`, `DELETE /sharing/folders/{id}/items/{uid}` | Change or delete an item                                                                               |
 
-- Every account gets an Ed25519 signing key and an X-Wing (X25519 + ML-KEM-768) encryption key. The secret keys are stored encrypted with the vault key.
+- Every account gets a hybrid Ed25519 + ML-DSA-87 signing key and an X-Wing (X25519 + ML-KEM-768) encryption key. The secret keys are stored encrypted with the vault key.
+- Every signature carries an Ed25519 and an ML-DSA-87 part, and clients accept it only when both verify. The server checks sizes: signing keys are 2,624 bytes and signatures 4,691 bytes, both base64 encoded. This is sharing version 2. Version 1, which used Ed25519 alone, is refused.
 - People verify each other with a 30 digit contact code or a QR code before sharing.
 - The folder owner signs the member list. Each member receives the folder key encrypted for their verified key, signed by the owner.
 - Every item is signed by its author. Owners and editors can change items after accepting the folder, viewers can only read.

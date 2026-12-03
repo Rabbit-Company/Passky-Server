@@ -257,7 +257,7 @@ describe("sessions", () => {
 		const second = await api.signIn("seconduser");
 
 		api.expectFailure(await api.request("GET", `/passwords/${created.body.id}`, { token: second }), 404, "NOT_FOUND");
-		expect((await api.request("GET", "/passwords", { token: second })).body).toEqual({ passwords: [] });
+		expect((await api.request("GET", "/passwords", { token: second })).body).toEqual({ passwords: [], index: null });
 	});
 
 	test("rehashes passwords stored with old parameters", async () => {
@@ -516,7 +516,7 @@ describe("passwords", () => {
 		});
 		expect(Date.parse(fresh.createdAt)).toBeGreaterThan(Date.now() - 60_000);
 
-		for (const createdAt of [new Date(Date.now() + 86_400_000).toISOString(), "1999-12-31T23:59:59Z", "yesterday", "2020-01-01"]) {
+		for (const createdAt of [new Date(Date.now() + 2 * 86_400_000).toISOString(), "1999-12-31T23:59:59Z", "yesterday", "2020-01-01"]) {
 			const refused = api.expectFailure(
 				await api.request("POST", "/passwords/import", { token, body: { passwords: [{ ...entry(), createdAt }] } }),
 				422,
@@ -761,12 +761,12 @@ describe("items that are not logins", () => {
 		expect(listed.filter((item: { kind: string }) => item.kind === kind)).toHaveLength(2);
 	});
 
-	test("limit the content to 70000 encrypted characters", async () => {
+	test("limit the content to 140000 encrypted characters", async () => {
 		const token = await api.signedInAccount();
 
-		expect((await api.request("POST", "/passwords", { token, body: { ...entry(), kind, data: "d".repeat(70_000) } })).status).toBe(201);
+		expect((await api.request("POST", "/passwords", { token, body: { ...entry(), kind, data: "d".repeat(140_000) } })).status).toBe(201);
 		expect(
-			api.expectFailure(await api.request("POST", "/passwords", { token, body: { ...entry(), kind, data: "d".repeat(70_001) } }), 422, "VALIDATION_FAILED")
+			api.expectFailure(await api.request("POST", "/passwords", { token, body: { ...entry(), kind, data: "d".repeat(140_001) } }), 422, "VALIDATION_FAILED")
 				.details,
 		).toEqual({ field: "data" });
 		expect(

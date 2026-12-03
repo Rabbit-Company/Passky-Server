@@ -6,9 +6,10 @@ import { today } from "../time.ts";
 import type { EncryptedPasswordUpdate } from "../types.ts";
 import { signedIn, signOutEverywhere, type Api } from "./context.ts";
 import { confirmPassword } from "./credentials.ts";
-import { clientHash, items, kdf, submittedEntry } from "./fields.ts";
+import { clientHash, items, kdf, submittedEntry, vaultIndex } from "./fields.ts";
 import { ApiError, readBody, respond } from "./http.ts";
 import { Input, invalid } from "./input.ts";
+import { indexed } from "./passwords.ts";
 import { accountView } from "./views.ts";
 
 export async function getAccount(ctx: Context, api: Api): Promise<Response> {
@@ -56,8 +57,9 @@ export async function changeMasterPassword(ctx: Context, api: Api): Promise<Resp
 	const parameters = kdf(input);
 	const passwords = passwordUpdates(input);
 	const sharing = sharingUpdate(input);
+	const index = vaultIndex(input);
 
-	const result = await api.database.changeMasterPassword(user.username, await hashClientPassword(newPassword), parameters, passwords, sharing);
+	const result = await indexed(api.database.changeMasterPassword(user.username, await hashClientPassword(newPassword), parameters, passwords, sharing, index));
 	if (result === "items-need-update") throw new ApiError(409, "ITEMS_NOT_SENT", "Send kind and data for every item so SSH and PGP keys are re-encrypted too.");
 	if (result === "sharing-needs-update") throw new ApiError(409, "SHARING_NOT_SENT", "Send the sharing secrets and state encrypted with the new key too.");
 	if (result !== "changed") throw new ApiError(409, "VAULT_CHANGED", "Passwords were added or removed on another device. Load the vault again and retry.");

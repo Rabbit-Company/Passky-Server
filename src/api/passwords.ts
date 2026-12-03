@@ -1,9 +1,10 @@
 import type { Context } from "@rabbit-company/web";
 
+import { VaultIndexChangedError, VaultIndexRequiredError } from "../database.ts";
 import type { UserRow } from "../types.ts";
 import { signedIn, type Api } from "./context.ts";
 import { confirmPassword } from "./credentials.ts";
-import { entry, entryChanges, importedTimes, items, passwordId } from "./fields.ts";
+import { entry, entryChanges, importedTimes, items, passwordId, vaultIndex } from "./fields.ts";
 import { ApiError, readBody, respond } from "./http.ts";
 import { Input, invalid } from "./input.ts";
 import { entryView } from "./views.ts";
@@ -12,6 +13,25 @@ const MAX_BATCH = 100_000;
 
 function notFound(): ApiError {
 	return new ApiError(404, "NOT_FOUND", "This password does not exist.");
+}
+
+/** Runs a change to the vault and turns a refused vault index into the answer clients expect. */
+export async function indexed<T>(work: Promise<T>): Promise<T> {
+	try {
+		return await work;
+	} catch (error) {
+		if (error instanceof VaultIndexChangedError)
+			throw new ApiError(409, "VAULT_INDEX_CHANGED", "The vault changed on another device. Load it again and retry.");
+		if (error instanceof VaultIndexRequiredError)
+			throw new ApiError(409, "CLIENT_UPDATE_REQUIRED", "This vault is protected by a newer Passky app. Update Passky to save changes.");
+		throw error;
+	}
+}
+
+/** A request body that may be missing, as for deletes from clients that send none. */
+async function optionalBody(ctx: Context): Promise<Record<string, unknown>> {
+	if (!ctx.req.headers.get("content-type")) return {};
+	return readBody(ctx);
 }
 
 async function ensureRoom(api: Api, user: UserRow, adding: number): Promise<void> {
@@ -33,16 +53,29 @@ async function owned(api: Api, user: UserRow, ctx: Context) {
 
 export async function listPasswords(ctx: Context, api: Api): Promise<Response> {
 	const { user } = await signedIn(ctx, api);
+	const vault = await api.database.getVault(user.username);
 
-	return respond(200, { passwords: (await api.database.getPasswords(user.username)).map(entryView) });
+	return respond(200, { passwords: vault.passwords.map(entryView), index: vault.index });
+}
+
+export async function saveIndex(ctx: Context, api: Api): Promise<Response> {
+	const { user } = await signedIn(ctx, api);
+	const index = vaultIndex(new Input(await readBody(ctx)), true)!;
+
+	await indexed(api.database.saveVaultIndex(user.username, index));
+
+	return respond(200, { revision: index.revision + 1 });
 }
 
 export async function createPassword(ctx: Context, api: Api): Promise<Response> {
 	const { user } = await signedIn(ctx, api);
-	const values = entry(await readBody(ctx));
+	const body = await readBody(ctx);
+	const values = entry(body);
+	const times = importedTimes(body);
+	const index = vaultIndex(new Input(body));
 
 	await ensureRoom(api, user, 1);
-	const id = await api.database.insertPassword(user.username, values);
+	const id = await indexed(api.database.insertPassword(user.username, { ...values, times }, index));
 
 	return respond(201, { id, ...values }, { Location: `/api/v1/passwords/${id}` });
 }
@@ -55,19 +88,23 @@ export async function getPassword(ctx: Context, api: Api): Promise<Response> {
 
 export async function replacePassword(ctx: Context, api: Api): Promise<Response> {
 	const { user } = await signedIn(ctx, api);
-	const values = entry(await readBody(ctx));
+	const body = await readBody(ctx);
+	const values = entry(body);
+	const times = importedTimes(body);
+	const index = vaultIndex(new Input(body));
 	const row = await owned(api, user, ctx);
 
-	await api.database.editPassword(user.username, Number(row.id), values);
+	await indexed(api.database.editPassword(user.username, Number(row.id), { ...values, times }, index));
 
 	return respond(200, { id: Number(row.id), ...values });
 }
 
 export async function deletePassword(ctx: Context, api: Api): Promise<Response> {
 	const { user } = await signedIn(ctx, api);
+	const index = vaultIndex(new Input(await optionalBody(ctx)));
 	const row = await owned(api, user, ctx);
 
-	await api.database.deletePassword(user.username, Number(row.id));
+	await indexed(api.database.deletePassword(user.username, Number(row.id), index));
 
 	return respond(204);
 }
@@ -83,10 +120,10 @@ export async function updatePasswords(ctx: Context, api: Api): Promise<Response>
 		const fields = entryChanges(item, `passwords[${index}].`);
 		if (Object.keys(fields).length === 0) throw invalid(`passwords[${index}]`, "Each change must contain at least one field.");
 
-		return { id: id as number, fields };
+		return { id: id as number, fields, times: importedTimes(item, `passwords[${index}].`) };
 	});
 
-	if (!(await api.database.patchPasswords(user.username, updates))) {
+	if (!(await indexed(api.database.patchPasswords(user.username, updates, vaultIndex(input))))) {
 		throw new ApiError(409, "VAULT_CHANGED", "Some of these passwords no longer exist. Load the vault again and retry.");
 	}
 
@@ -101,16 +138,18 @@ export async function importPasswords(ctx: Context, api: Api): Promise<Response>
 		times: importedTimes(item, `passwords[${index}].`),
 	}));
 
+	const index = vaultIndex(input);
 	await ensureRoom(api, user, entries.length);
-	if (entries.length > 0) await api.database.importPasswords(user.username, entries);
+	if (entries.length > 0 || index) await indexed(api.database.importPasswords(user.username, entries, index));
 
 	return respond(201, { imported: entries.length });
 }
 
 export async function deleteAllPasswords(ctx: Context, api: Api): Promise<Response> {
 	const { user } = await signedIn(ctx, api);
-	await confirmPassword(api, user, new Input(await readBody(ctx)));
-	await api.database.deletePasswords(user.username);
+	const input = new Input(await readBody(ctx));
+	await confirmPassword(api, user, input);
+	await indexed(api.database.deletePasswords(user.username, vaultIndex(input)));
 
 	return respond(204);
 }

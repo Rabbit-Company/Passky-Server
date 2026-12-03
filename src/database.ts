@@ -10,10 +10,12 @@ import type {
 	AdminSharingStats,
 	EncryptedPasswordInput,
 	EncryptedPasswordUpdate,
+	EntryTimes,
 	LicenseRow,
 	PasswordRow,
 	ReportRow,
 	UserRow,
+	VaultIndexUpdate,
 	WebauthnCredentialRow,
 } from "./types.ts";
 
@@ -30,7 +32,9 @@ const sqliteSchema = [
     max_passwords INTEGER NOT NULL DEFAULT 1000,
     premium_expires DATE,
     created DATE NOT NULL DEFAULT CURRENT_DATE,
-    accessed DATE NOT NULL DEFAULT CURRENT_DATE
+    accessed DATE NOT NULL DEFAULT CURRENT_DATE,
+    vault_index TEXT,
+    vault_index_revision BIGINT NOT NULL DEFAULT 0
   )`,
 	`CREATE TABLE IF NOT EXISTS passwords (
     password_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -75,7 +79,7 @@ const sqliteSchema = [
 	`CREATE TABLE IF NOT EXISTS sharing_identities (
     username VARCHAR(30) NOT NULL PRIMARY KEY,
     bundle TEXT NOT NULL,
-    signature VARCHAR(128) NOT NULL,
+    signature TEXT NOT NULL,
     secrets TEXT NOT NULL,
     state TEXT,
     state_revision BIGINT NOT NULL DEFAULT 0
@@ -125,7 +129,9 @@ const mysqlSchema = [
     max_passwords INT NOT NULL DEFAULT 1000,
     premium_expires DATE,
     created DATE NOT NULL DEFAULT (CURRENT_DATE),
-    accessed DATE NOT NULL DEFAULT (CURRENT_DATE)
+    accessed DATE NOT NULL DEFAULT (CURRENT_DATE),
+    vault_index MEDIUMTEXT,
+    vault_index_revision BIGINT NOT NULL DEFAULT 0
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 	`CREATE TABLE IF NOT EXISTS passwords (
     password_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -170,7 +176,7 @@ const mysqlSchema = [
 	`CREATE TABLE IF NOT EXISTS sharing_identities (
     username VARCHAR(30) NOT NULL PRIMARY KEY,
     bundle TEXT NOT NULL,
-    signature VARCHAR(128) NOT NULL,
+    signature TEXT NOT NULL,
     secrets TEXT NOT NULL,
     state MEDIUMTEXT,
     state_revision BIGINT NOT NULL DEFAULT 0
@@ -220,7 +226,9 @@ const postgresSchema = [
     max_passwords INTEGER NOT NULL DEFAULT 1000,
     premium_expires DATE,
     created DATE NOT NULL DEFAULT CURRENT_DATE,
-    accessed DATE NOT NULL DEFAULT CURRENT_DATE
+    accessed DATE NOT NULL DEFAULT CURRENT_DATE,
+    vault_index TEXT,
+    vault_index_revision BIGINT NOT NULL DEFAULT 0
   )`,
 	`CREATE TABLE IF NOT EXISTS passwords (
     password_id BIGSERIAL PRIMARY KEY,
@@ -265,7 +273,7 @@ const postgresSchema = [
 	`CREATE TABLE IF NOT EXISTS sharing_identities (
     username VARCHAR(30) NOT NULL PRIMARY KEY,
     bundle TEXT NOT NULL,
-    signature VARCHAR(128) NOT NULL,
+    signature TEXT NOT NULL,
     secrets TEXT NOT NULL,
     state TEXT,
     state_revision BIGINT NOT NULL DEFAULT 0
@@ -303,6 +311,12 @@ const postgresSchema = [
 ] as const;
 
 class VaultChangedError extends Error {}
+
+/** The vault index changed since the client read it: another device saved first. */
+export class VaultIndexChangedError extends Error {}
+
+/** The account keeps a vault index, but the change came without one, from an older client. */
+export class VaultIndexRequiredError extends Error {}
 
 class ItemsNeedUpdateError extends Error {}
 
@@ -383,6 +397,11 @@ export class Database {
 			[() => this.client`SELECT created_at FROM passwords LIMIT 1`, "ALTER TABLE passwords ADD COLUMN created_at BIGINT"],
 			[() => this.client`SELECT updated_at FROM passwords LIMIT 1`, "ALTER TABLE passwords ADD COLUMN updated_at BIGINT"],
 			[() => this.client`SELECT password_changed_at FROM passwords LIMIT 1`, "ALTER TABLE passwords ADD COLUMN password_changed_at BIGINT"],
+			[
+				() => this.client`SELECT vault_index FROM users LIMIT 1`,
+				isMysql() ? "ALTER TABLE users ADD COLUMN vault_index MEDIUMTEXT" : "ALTER TABLE users ADD COLUMN vault_index TEXT",
+			],
+			[() => this.client`SELECT vault_index_revision FROM users LIMIT 1`, "ALTER TABLE users ADD COLUMN vault_index_revision BIGINT NOT NULL DEFAULT 0"],
 		];
 
 		for (const [exists, statement] of columns) {
@@ -394,6 +413,8 @@ export class Database {
 		}
 
 		await this.widenBackupCodes();
+		await this.widenSharingSignatures();
+		await this.sharing.removeLegacy();
 
 		const now = Date.now();
 		await this.client`UPDATE passwords SET created_at = ${now} WHERE created_at IS NULL`;
@@ -412,6 +433,21 @@ export class Database {
 
 		await this.client.unsafe(
 			isMysql() ? "ALTER TABLE users MODIFY backup_codes VARCHAR(255)" : "ALTER TABLE users ALTER COLUMN backup_codes TYPE VARCHAR(255)",
+		);
+	}
+
+	/** Sharing version 2 signs with Ed25519 and ML-DSA-87 together, so identity signatures no longer fit 128 characters. */
+	private async widenSharingSignatures(): Promise<void> {
+		if (isSqlite()) return;
+
+		const schema = isMysql() ? "DATABASE()" : "current_schema()";
+		const [column] = await this.client.unsafe(
+			`SELECT character_maximum_length AS length FROM information_schema.columns WHERE table_schema = ${schema} AND table_name = 'sharing_identities' AND column_name = 'signature'`,
+		);
+		if (!column || column.length === null || Number(column.length) > 65_000) return;
+
+		await this.client.unsafe(
+			isMysql() ? "ALTER TABLE sharing_identities MODIFY signature TEXT NOT NULL" : "ALTER TABLE sharing_identities ALTER COLUMN signature TYPE TEXT",
 		);
 	}
 
@@ -493,16 +529,56 @@ export class Database {
 	}
 
 	async getPasswords(owner: string): Promise<PasswordRow[]> {
-		const rows = await this.client`
-      SELECT password_id AS id, website, username, password, message, folder, favorite, otp, kind, COALESCE(data, '') AS data, created_at, updated_at, password_changed_at
-      FROM passwords
-      WHERE owner = ${owner}
-    `;
+		return (await this.getVault(owner)).passwords;
+	}
 
-		return rows.map((row: Record<string, unknown>) => ({
-			...row,
-			id: Number(row.id),
-		})) as PasswordRow[];
+	/**
+	 * The vault and its index, read together so a change saved at the same moment can not land between the two reads.
+	 * Changes lock the account's row first, and this read waits on that lock.
+	 */
+	async getVault(owner: string): Promise<{ passwords: PasswordRow[]; index: VaultIndexUpdate | null }> {
+		return this.client.begin(async (transaction) => {
+			const [user] = isSqlite()
+				? await transaction`SELECT vault_index, vault_index_revision FROM users WHERE username = ${owner}`
+				: isMysql()
+					? await transaction`SELECT vault_index, vault_index_revision FROM users WHERE username = ${owner} LOCK IN SHARE MODE`
+					: await transaction`SELECT vault_index, vault_index_revision FROM users WHERE username = ${owner} FOR SHARE`;
+			const rows = await transaction`
+        SELECT password_id AS id, website, username, password, message, folder, favorite, otp, kind, COALESCE(data, '') AS data, created_at, updated_at, password_changed_at
+        FROM passwords
+        WHERE owner = ${owner}
+      `;
+
+			const revision = Number(user?.vault_index_revision ?? 0);
+			return {
+				passwords: rows.map((row: Record<string, unknown>) => ({ ...row, id: Number(row.id) })) as PasswordRow[],
+				index: revision > 0 && typeof user?.vault_index === "string" ? { data: user.vault_index, revision } : null,
+			};
+		});
+	}
+
+	/**
+	 * Moves the vault index forward as part of a change to the vault, or refuses the change. It locks the account's row
+	 * first, so two changes from different devices can not both build on the same revision.
+	 */
+	private async advanceIndex(transaction: SQL, owner: string, index: VaultIndexUpdate | undefined): Promise<void> {
+		const [user] = isSqlite()
+			? await transaction`SELECT vault_index_revision AS revision FROM users WHERE username = ${owner}`
+			: await transaction`SELECT vault_index_revision AS revision FROM users WHERE username = ${owner} FOR UPDATE`;
+		const current = Number(user?.revision ?? 0);
+
+		if (index === undefined) {
+			if (current > 0) throw new VaultIndexRequiredError();
+			return;
+		}
+		if (index.revision !== current) throw new VaultIndexChangedError();
+
+		await transaction`UPDATE users SET vault_index = ${index.data}, vault_index_revision = ${current + 1} WHERE username = ${owner}`;
+	}
+
+	/** Saves a new vault index on its own, for an account's first index or after the owner accepted the vault as it is. */
+	async saveVaultIndex(owner: string, index: VaultIndexUpdate): Promise<void> {
+		await this.client.begin((transaction) => this.advanceIndex(transaction, owner, index));
 	}
 
 	async passwordOwnedBy(owner: string, passwordId: number): Promise<boolean> {
@@ -514,14 +590,12 @@ export class Database {
 	}
 
 	async savePassword(owner: string, input: EncryptedPasswordInput): Promise<void> {
-		await this.client`
-      INSERT INTO passwords (owner, website, username, password, message, folder, favorite, otp, kind, data, created_at, updated_at, password_changed_at)
-      VALUES (${owner}, ${input.website}, ${input.username}, ${input.password}, ${input.message}, ${input.folder ?? ""}, ${input.favorite ?? ""}, ${input.otp ?? ""}, ${input.kind ?? ""}, ${input.data ?? ""}, ${stamps(input).created}, ${stamps(input).updated}, ${stamps(input).passwordChanged})
-    `;
+		await this.insertPassword(owner, input);
 	}
 
-	async importPasswords(owner: string, inputs: EncryptedPasswordInput[]): Promise<void> {
+	async importPasswords(owner: string, inputs: EncryptedPasswordInput[], index?: VaultIndexUpdate): Promise<void> {
 		await this.client.begin(async (transaction) => {
+			await this.advanceIndex(transaction, owner, index);
 			for (const input of inputs) {
 				await transaction`
           INSERT INTO passwords (owner, website, username, password, message, folder, favorite, otp, kind, data, created_at, updated_at, password_changed_at)
@@ -531,8 +605,9 @@ export class Database {
 		});
 	}
 
-	async insertPassword(owner: string, input: EncryptedPasswordInput): Promise<number> {
+	async insertPassword(owner: string, input: EncryptedPasswordInput, index?: VaultIndexUpdate): Promise<number> {
 		return this.client.begin(async (transaction) => {
+			await this.advanceIndex(transaction, owner, index);
 			if (isMysql()) {
 				await transaction`
           INSERT INTO passwords (owner, website, username, password, message, folder, favorite, otp, kind, data, created_at, updated_at, password_changed_at)
@@ -561,17 +636,24 @@ export class Database {
 		return rows[0] ? { ...(rows[0] as PasswordRow), id: Number(rows[0].id) } : null;
 	}
 
+	/**
+	 * Changes some fields of several items. With times, as clients that keep a vault index send them, they are stored
+	 * as given. Without, the item counts as changed now.
+	 */
 	async patchPasswords(
 		owner: string,
-		updates: { id: number; fields: Partial<Record<Exclude<keyof EncryptedPasswordInput, "times">, string>> }[],
+		updates: { id: number; fields: Partial<Record<Exclude<keyof EncryptedPasswordInput, "times">, string>>; times?: EntryTimes | undefined }[],
+		index?: VaultIndexUpdate,
 	): Promise<boolean> {
 		const now = Date.now();
 		try {
 			await this.client.begin(async (transaction) => {
-				for (const { id, fields } of updates) {
+				await this.advanceIndex(transaction, owner, index);
+				for (const { id, fields, times } of updates) {
 					const owned = await transaction`SELECT password_id FROM passwords WHERE owner = ${owner} AND password_id = ${id}`;
 					if (owned.length === 0) throw new VaultChangedError();
 
+					const changed = fields.password !== undefined || fields.data !== undefined ? now : null;
 					await transaction`
             UPDATE passwords SET
               website = COALESCE(${fields.website ?? null}, website),
@@ -583,8 +665,9 @@ export class Database {
               otp = COALESCE(${fields.otp ?? null}, otp),
               kind = COALESCE(${fields.kind ?? null}, kind),
               data = COALESCE(${fields.data ?? null}, data),
-              updated_at = ${now},
-              password_changed_at = COALESCE(${fields.password !== undefined || fields.data !== undefined ? now : null}, password_changed_at)
+              created_at = COALESCE(${times?.created ?? null}, created_at),
+              updated_at = ${times?.updated ?? now},
+              password_changed_at = COALESCE(${times?.passwordChanged ?? changed}, password_changed_at)
             WHERE owner = ${owner} AND password_id = ${id}
           `;
 				}
@@ -597,24 +680,34 @@ export class Database {
 		return true;
 	}
 
-	async editPassword(owner: string, passwordId: number, input: EncryptedPasswordInput): Promise<void> {
+	async editPassword(owner: string, passwordId: number, input: EncryptedPasswordInput, index?: VaultIndexUpdate): Promise<void> {
 		const changed = Date.now();
-		await this.client`
-      UPDATE passwords
-      SET website = ${input.website}, username = ${input.username}, password = ${input.password}, message = ${input.message},
-        folder = COALESCE(${input.folder ?? null}, folder), favorite = COALESCE(${input.favorite ?? null}, favorite), otp = COALESCE(${input.otp ?? null}, otp),
-        kind = COALESCE(${input.kind ?? null}, kind), data = COALESCE(${input.data ?? null}, data),
-        updated_at = ${changed}, password_changed_at = ${changed}
-      WHERE password_id = ${passwordId} AND owner = ${owner}
-    `;
+		await this.client.begin(async (transaction) => {
+			await this.advanceIndex(transaction, owner, index);
+			await transaction`
+        UPDATE passwords
+        SET website = ${input.website}, username = ${input.username}, password = ${input.password}, message = ${input.message},
+          folder = COALESCE(${input.folder ?? null}, folder), favorite = COALESCE(${input.favorite ?? null}, favorite), otp = COALESCE(${input.otp ?? null}, otp),
+          kind = COALESCE(${input.kind ?? null}, kind), data = COALESCE(${input.data ?? null}, data),
+          created_at = COALESCE(${input.times?.created ?? null}, created_at),
+          updated_at = ${input.times?.updated ?? changed}, password_changed_at = ${input.times?.passwordChanged ?? changed}
+        WHERE password_id = ${passwordId} AND owner = ${owner}
+      `;
+		});
 	}
 
-	async deletePassword(owner: string, passwordId: number): Promise<void> {
-		await this.client`DELETE FROM passwords WHERE password_id = ${passwordId} AND owner = ${owner}`;
+	async deletePassword(owner: string, passwordId: number, index?: VaultIndexUpdate): Promise<void> {
+		await this.client.begin(async (transaction) => {
+			await this.advanceIndex(transaction, owner, index);
+			await transaction`DELETE FROM passwords WHERE password_id = ${passwordId} AND owner = ${owner}`;
+		});
 	}
 
-	async deletePasswords(owner: string): Promise<void> {
-		await this.client`DELETE FROM passwords WHERE owner = ${owner}`;
+	async deletePasswords(owner: string, index?: VaultIndexUpdate): Promise<void> {
+		await this.client.begin(async (transaction) => {
+			await this.advanceIndex(transaction, owner, index);
+			await transaction`DELETE FROM passwords WHERE owner = ${owner}`;
+		});
 	}
 
 	async changeMasterPassword(
@@ -623,6 +716,7 @@ export class Database {
 		kdf: string,
 		passwords: EncryptedPasswordUpdate[],
 		sharing?: { secrets: string; state: string | null },
+		index?: VaultIndexUpdate,
 	): Promise<"changed" | "vault-changed" | "items-need-update" | "sharing-needs-update"> {
 		const submittedIds = passwords.map((entry) => entry.id);
 
@@ -636,6 +730,7 @@ export class Database {
 					return rows.map((row: { password_id: number | bigint }) => Number(row.password_id));
 				};
 
+				await this.advanceIndex(transaction, username, index);
 				if (!sameIds(await ownedIds(), submittedIds)) throw new VaultChangedError();
 
 				for (const entry of passwords) {

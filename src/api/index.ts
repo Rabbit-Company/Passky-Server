@@ -13,6 +13,7 @@ import {
 	importPasswords,
 	listPasswords,
 	replacePassword,
+	saveIndex,
 	updatePasswords,
 } from "./passwords.ts";
 import { accountKdf, createAccount, serverInfo, usernameReminder } from "./public.ts";
@@ -77,6 +78,7 @@ export const routes: [Method, string, Handler][] = [
 	["patch", "/passwords", updatePasswords],
 	["delete", "/passwords", deleteAllPasswords],
 	["post", "/passwords/import", importPasswords],
+	["put", "/passwords/index", saveIndex],
 	["get", "/passwords/:id", getPassword],
 	["put", "/passwords/:id", replacePassword],
 	["delete", "/passwords/:id", deletePassword],

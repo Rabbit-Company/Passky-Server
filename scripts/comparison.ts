@@ -9,71 +9,107 @@ const yes: Cell = ["Yes", "good"];
 const no: Cell = ["No", "bad"];
 const price = (text: string): Cell => [text, "plain"];
 
-const rows: [string, Cell[]][] = [
-	["Premium price", [price("$2.00/mo"), price("$1.65/mo"), price("€2.99/mo"), price("€3.93/mo"), price("$3.99/mo"), price("$3.00/mo")]],
+type Row = [label: string, cells: Cell[]];
+
+const groups: [title: string, rows: Row[]][] = [
 	[
-		"Free plan",
+		"Price",
 		[
-			["100 passwords", "mixed"],
-			["Unlimited", "good"],
-			["1 active device", "mixed"],
-			["None", "bad"],
-			["None", "bad"],
-			["1 device type", "mixed"],
+			["Premium price", [price("$2.00/mo"), price("$1.65/mo"), price("€2.99/mo"), price("€3.93/mo"), price("$3.99/mo"), price("$3.00/mo")]],
+			[
+				"Free plan",
+				[
+					["100 passwords", "mixed"],
+					["Unlimited", "good"],
+					["1 active device", "mixed"],
+					["None", "bad"],
+					["None", "bad"],
+					["1 device type", "mixed"],
+				],
+			],
 		],
 	],
-	["Passkeys", [yes, yes, yes, yes, yes, yes]],
-	["Authenticator codes", [yes, ["Premium", "mixed"], ["Premium", "mixed"], yes, yes, ["No¹", "bad"]]],
-	["Security keys for 2FA", [yes, yes, yes, ["No²", "bad"], yes, ["Premium", "mixed"]]],
-	["SSH agent", [yes, yes, no, no, yes, no]],
-	["Linux app", [yes, yes, yes, no, yes, no]],
+	[
+		"Openness",
+		[
+			["Open source", [yes, yes, no, ["Partial¹", "mixed"], no, no]],
+			["Self-hosting", [yes, ["Paid features\nneed a license", "mixed"], no, no, no, no]],
+		],
+	],
+	[
+		"Features",
+		[
+			["Linux app", [yes, yes, yes, no, yes, no]],
+			["Passkeys", [yes, yes, yes, yes, yes, yes]],
+			["Authenticator codes", [yes, ["Premium", "mixed"], ["Premium", "mixed"], yes, yes, ["No²", "bad"]]],
+			["Security keys for 2FA", [yes, yes, yes, ["No³", "bad"], yes, ["Premium", "mixed"]]],
+			["SSH agent", [yes, yes, no, no, yes, no]],
+			["Post-quantum SSH keys", [["Yes⁴", "good"], no, no, no, no, no]],
+			["PGP key generation", [["Yes⁵", "good"], no, no, no, no, no]],
+		],
+	],
 	[
 		"Encryption",
 		[
-			["XChaCha20-\nPoly1305", "good"],
-			["AES-256³", "mixed"],
-			["XChaCha20", "good"],
-			["AES-256", "mixed"],
-			["AES-256-GCM", "mixed"],
-			["AES-256", "mixed"],
+			[
+				"Vault encryption",
+				[
+					["XChaCha20-\nPoly1305", "good"],
+					["AES-256⁶", "mixed"],
+					["XChaCha20", "good"],
+					["AES-256", "mixed"],
+					["AES-256-GCM", "mixed"],
+					["AES-256", "mixed"],
+				],
+			],
+			[
+				"Key derivation",
+				[
+					["Argon2id", "good"],
+					["PBKDF2 or\nArgon2id", "mixed"],
+					["Argon2id", "good"],
+					["Argon2d", "good"],
+					["PBKDF2⁷", "mixed"],
+					["PBKDF2", "bad"],
+				],
+			],
 		],
 	],
 	[
-		"Key derivation",
+		"Sharing",
 		[
-			["Argon2id", "good"],
-			["PBKDF2 or\nArgon2id", "mixed"],
-			["Argon2id", "good"],
-			["Argon2d", "good"],
-			["PBKDF2⁴", "mixed"],
-			["PBKDF2", "bad"],
-		],
-	],
-	["Open source", [yes, yes, no, ["Partial⁵", "mixed"], no, no]],
-	["Self-hosting", [yes, ["Paid features\nneed a license", "mixed"], no, no, no, no]],
-	["Password sharing", [yes, yes, yes, yes, yes, yes]],
-	["Sharing on free plan", [yes, ["1 person", "mixed"], no, no, no, ["One-to-one", "mixed"]]],
-	[
-		"Sharing encryption",
-		[
-			["X25519 +\nML-KEM-768⁶", "good"],
-			["RSA-2048", "mixed"],
-			["X25519", "mixed"],
-			["RSA-2048", "mixed"],
-			["RSA-2048", "mixed"],
-			["RSA-2048", "mixed"],
+			["Password sharing", [yes, yes, yes, yes, yes, yes]],
+			["Sharing on free plan", [yes, ["1 person", "mixed"], no, no, no, ["One-to-one", "mixed"]]],
+			[
+				"Sharing encryption",
+				[
+					["X25519 +\nML-KEM-768⁸", "good"],
+					["RSA-2048", "mixed"],
+					["X25519", "mixed"],
+					["RSA-2048", "mixed"],
+					["RSA-2048", "mixed"],
+					["RSA-2048", "mixed"],
+				],
+			],
+			["Contact verification", [["Code or QR", "good"], ["Organizations⁹", "mixed"], ["Premium,\ndesktop only", "mixed"], no, ["Trust log¹⁰", "mixed"], no]],
 		],
 	],
 ];
 
+const rows = groups.flatMap(([, rows]) => rows);
+
 const notes = [
 	"Personal plans, price per month with yearly billing, without first-year discounts. NordPass and Dashlane in EUR as listed for EU visitors. Checked December 2026.",
-	"¹ LastPass keeps 2FA codes in the vault only on its Teams and Business plans.",
-	"² Dashlane uses security keys only for passwordless sign-in, not as a second factor.",
-	"³ Bitwarden accounts created from November 2026 use a newer encryption scheme.",
-	"⁴ 1Password adds a random 128-bit Secret Key to the master password.",
-	"⁵ Dashlane publishes the source of its mobile apps under a non-commercial licence.",
-	"⁶ ML-KEM-768 keeps shared passwords safe against future quantum computers, which could break RSA and X25519.",
+	"¹ Dashlane publishes the source of its mobile apps under a non-commercial licence.",
+	"² LastPass keeps 2FA codes in the vault only on its Teams and Business plans.",
+	"³ Dashlane uses security keys only for passwordless sign-in, not as a second factor.",
+	"⁴ ML-DSA-44 + Ed25519. Bitwarden and 1Password create Ed25519 or RSA SSH keys, the others none.",
+	"⁵ Including post-quantum ML-DSA-87 + Ed448 keys (OpenPGP v6, RFC 9580).",
+	"⁶ Bitwarden accounts created from November 2026 use a newer encryption scheme.",
+	"⁷ 1Password adds a random 128-bit Secret Key to the master password.",
+	"⁸ ML-KEM-768 keeps shared passwords safe against future quantum computers, which could break RSA and X25519.",
+	"⁹ Bitwarden asks to compare fingerprint phrases when people are added to an organization.",
+	"¹⁰ 1Password checks keys against its Account Trust Log instead of a code people compare.",
 ];
 
 const themes = {
@@ -107,9 +143,10 @@ const labelWidth = 262;
 const columnWidth = 148;
 const headerHeight = 60;
 const rowHeight = 50;
+const groupHeight = 34;
 const margin = 10;
 const width = margin * 2 + labelWidth + columnWidth * managers.length;
-const tableHeight = headerHeight + rowHeight * rows.length;
+const tableHeight = headerHeight + rowHeight * rows.length + groupHeight * groups.length;
 const height = margin + tableHeight + 22 + notes.length * 22;
 
 function escape(text: string): string {
@@ -150,16 +187,31 @@ function render(theme: (typeof themes)[keyof typeof themes]): string {
 		),
 	);
 
-	rows.forEach(([label, cells], row) => {
-		const top = margin + headerHeight + rowHeight * row;
-		const middle = top + rowHeight / 2;
-		parts.push(`<line x1="${margin}" y1="${top}" x2="${width - margin}" y2="${top}" stroke="${theme.border}"/>`);
-		parts.push(`<text x="${margin + 18}" y="${middle + 6}" font-size="17" font-weight="600" fill="${theme.text}">${escape(label)}</text>`);
-		cells.forEach(([text, tone], column) => parts.push(cell(text, center(column), middle, tone === "plain" ? theme.text : theme[tone])));
-	});
+	let top = margin + headerHeight;
+	const boxes: [top: number, height: number][] = [[margin, headerHeight]];
+	for (const [title, rows] of groups) {
+		parts.push(
+			`<rect x="${margin}" y="${top}" width="${width - margin * 2}" height="${groupHeight}" fill="${theme.header}"/>`,
+			`<line x1="${margin}" y1="${top}" x2="${width - margin}" y2="${top}" stroke="${theme.border}"/>`,
+			`<text x="${margin + 18}" y="${top + 22}" font-size="13" font-weight="700" letter-spacing="1.2" fill="${theme.muted}">${escape(title.toUpperCase())}</text>`,
+		);
+		top += groupHeight;
+		boxes.push([top, rowHeight * rows.length]);
+
+		for (const [label, cells] of rows) {
+			const middle = top + rowHeight / 2;
+			parts.push(`<line x1="${margin}" y1="${top}" x2="${width - margin}" y2="${top}" stroke="${theme.border}"/>`);
+			parts.push(`<text x="${margin + 18}" y="${middle + 6}" font-size="17" font-weight="600" fill="${theme.text}">${escape(label)}</text>`);
+			cells.forEach(([text, tone], column) => parts.push(cell(text, center(column), middle, tone === "plain" ? theme.text : theme[tone])));
+			top += rowHeight;
+		}
+	}
 
 	parts.push(
-		`<rect x="${margin + labelWidth}" y="${margin}" width="${columnWidth}" height="${tableHeight}" fill="none" stroke="${theme.highlightBorder}" stroke-width="2"/>`,
+		...boxes.map(
+			([top, height]) =>
+				`<rect x="${margin + labelWidth}" y="${top}" width="${columnWidth}" height="${height}" fill="none" stroke="${theme.highlightBorder}" stroke-width="2"/>`,
+		),
 	);
 	notes.forEach((note, index) =>
 		parts.push(`<text x="${margin + 4}" y="${margin + tableHeight + 26 + index * 22}" font-size="14" fill="${theme.muted}">${escape(note)}</text>`),
@@ -172,7 +224,10 @@ function render(theme: (typeof themes)[keyof typeof themes]): string {
 function markdown(): string {
 	const header = `| Feature | ${managers.join(" | ")} |`;
 	const divider = `| --- | ${managers.map(() => ":---:").join(" | ")} |`;
-	const body = rows.map(([label, cells]) => `| ${label} | ${cells.map(([text]) => flat(text)).join(" | ")} |`);
+	const body = groups.flatMap(([title, rows]) => [
+		`| **${title}** | ${managers.map(() => "").join(" | ")} |`,
+		...rows.map(([label, cells]) => `| ${label} | ${cells.map(([text]) => flat(text)).join(" | ")} |`),
+	]);
 
 	return [header, divider, ...body].join("\n");
 }

@@ -1,6 +1,6 @@
 import { isClientHashValid, isEncryptedFieldValid, isKdfValid, isUsernameValid } from "../security.ts";
-import type { EntryTimes } from "../types.ts";
-import { Input } from "./input.ts";
+import type { EntryTimes, VaultIndexUpdate } from "../types.ts";
+import { Input, invalid } from "./input.ts";
 
 export const entryFields = {
 	website: 255,
@@ -11,7 +11,7 @@ export const entryFields = {
 	favorite: 255,
 	otp: 1_024,
 	kind: 255,
-	data: 70_000,
+	data: 140_000,
 } as const;
 
 export type EntryField = keyof typeof entryFields;
@@ -89,7 +89,8 @@ export function entryChanges(data: Record<string, unknown>, prefix = ""): Partia
 }
 
 const EARLIEST_TIME = Date.UTC(2000, 0, 1);
-const CLOCK_SKEW = 5 * 60_000;
+/** How far ahead of the server's clock a device's clock may be. */
+const CLOCK_SKEW = 24 * 60 * 60_000;
 
 function importedTime(input: Input, field: string): number | undefined {
 	const value = input.optionalString(
@@ -100,7 +101,7 @@ function importedTime(input: Input, field: string): number | undefined {
 		},
 		`${field} must be an ISO 8601 time between the year 2000 and now.`,
 	);
-	return value === undefined ? undefined : Math.min(Date.parse(value), Date.now());
+	return value === undefined ? undefined : Date.parse(value);
 }
 
 export function importedTimes(data: Record<string, unknown>, prefix = ""): EntryTimes | undefined {
@@ -112,6 +113,25 @@ export function importedTimes(data: Record<string, unknown>, prefix = ""): Entry
 
 	const start = created ?? Math.min(...[updated, passwordChanged].filter((time): time is number => time !== undefined));
 	return { created: start, updated: Math.max(updated ?? start, start), passwordChanged: Math.max(passwordChanged ?? start, start) };
+}
+
+const INDEX_MAXIMUM = 8_000_000;
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+
+/**
+ * The encrypted vault index sent with a change, and the revision the client based the change on. Clients store times
+ * as part of each item's hash in the index, so the server stores the times they send exactly as sent.
+ */
+export function vaultIndex(input: Input, required = false): VaultIndexUpdate | undefined {
+	const value = required ? input.object("index") : input.optionalObject("index");
+	if (!value) return undefined;
+
+	const index = new Input(value, "index.");
+	const data = index.string("data", (text) => text.length <= INDEX_MAXIMUM && BASE64.test(text), "data must be the encrypted vault index.");
+	if (!Number.isSafeInteger(value.revision) || (value.revision as number) < 0)
+		throw invalid("index.revision", "revision must be the index revision this change is based on.");
+
+	return { data, revision: value.revision as number };
 }
 
 export function items(input: Input, field: string, maximum: number): Record<string, unknown>[] {

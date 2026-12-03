@@ -16,9 +16,10 @@ const MAX_MEMBERS = 100;
 const MAX_ITEMS = 100_000;
 const roles = new Set<Role>(["owner", "editor", "viewer"]);
 
-const SIGNING_KEY_BYTES = 32;
+/** Sharing version 2: Ed25519 and ML-DSA-87 public keys and signatures, one after the other. */
+const SIGNING_KEY_BYTES = 32 + 2592;
 const ENCRYPTION_KEY_BYTES = 1216;
-const SIGNATURE_BYTES = 64;
+const SIGNATURE_BYTES = 64 + 4627;
 const CIPHERTEXT_BYTES = 1120;
 
 function base64Of(bytes: number): (value: string) => boolean {
@@ -36,7 +37,7 @@ function notAllowed(message: string): ApiError {
 
 interface SignedManifest {
 	manifest: {
-		version: 1;
+		version: 2;
 		folderId: string;
 		revision: number;
 		epoch: number;
@@ -60,10 +61,10 @@ interface Grant {
 function readManifest(value: Record<string, unknown>, prefix: string): SignedManifest {
 	const signed = new Input(value, prefix);
 	const manifestValue = signed.object("manifest");
-	const signature = signed.string("signature", base64Of(SIGNATURE_BYTES), "signature must be an Ed25519 signature.");
+	const signature = signed.string("signature", base64Of(SIGNATURE_BYTES), "signature must be an Ed25519 + ML-DSA-87 signature.");
 	const manifest = new Input(manifestValue, `${prefix}manifest.`);
 
-	if (manifestValue.version !== 1) throw invalid(`${prefix}manifest.version`, "version must be 1.");
+	if (manifestValue.version !== 2) throw invalid(`${prefix}manifest.version`, "version must be 2.");
 	const folderId = manifest.string("folderId", (text) => FOLDER_ID.test(text), "folderId must be 22 base64url characters.");
 	const revision = manifestValue.revision;
 	const epoch = manifestValue.epoch;
@@ -77,7 +78,7 @@ function readManifest(value: Record<string, unknown>, prefix: string): SignedMan
 	const members = memberValues.map((memberValue, index) => {
 		const member = new Input(memberValue, `${prefix}manifest.members[${index}].`);
 		const username = member.string("username", (text) => isUsernameValid(text) && text === text.toLowerCase(), "username must be a lower case username.");
-		const signingKey = member.string("signingKey", base64Of(SIGNING_KEY_BYTES), "signingKey must be an Ed25519 public key.");
+		const signingKey = member.string("signingKey", base64Of(SIGNING_KEY_BYTES), "signingKey must be an Ed25519 + ML-DSA-87 public key.");
 		const role = member.string("role", (text) => roles.has(text as Role), "role must be owner, editor or viewer.") as Role;
 		if (names.has(username)) throw invalid(`${prefix}manifest.members[${index}].username`, "Every member can be listed only once.");
 		names.add(username);
@@ -88,7 +89,7 @@ function readManifest(value: Record<string, unknown>, prefix: string): SignedMan
 	if (owners.length !== 1 || owners[0]!.username !== owner)
 		throw invalid(`${prefix}manifest.members`, "The list must name the owner exactly once, with the owner role.");
 
-	return { manifest: { version: 1, folderId, revision: revision as number, epoch: epoch as number, owner, members, previous }, signature };
+	return { manifest: { version: 2, folderId, revision: revision as number, epoch: epoch as number, owner, members, previous }, signature };
 }
 
 function readGrants(input: Input, folderId: string, epoch: number, sender: string): Grant[] {
@@ -105,7 +106,7 @@ function readGrants(input: Input, folderId: string, epoch: number, sender: strin
 			sender,
 			ciphertext: grant.string("ciphertext", base64Of(CIPHERTEXT_BYTES), "ciphertext must be an X-Wing ciphertext."),
 			key: grant.string("key", (text) => text.length > 0 && text.length <= 256 && BASE64.test(text), "key must be the encrypted folder key."),
-			signature: grant.string("signature", base64Of(SIGNATURE_BYTES), "signature must be an Ed25519 signature."),
+			signature: grant.string("signature", base64Of(SIGNATURE_BYTES), "signature must be an Ed25519 + ML-DSA-87 signature."),
 		};
 	});
 }
@@ -121,7 +122,7 @@ function readItem(value: Record<string, unknown>, prefix: string, folder: Folder
 	if (!Number.isSafeInteger(value.revision) || (value.revision as number) < 1) throw invalid(`${prefix}revision`, "revision must be a positive whole number.");
 	if (!Number.isSafeInteger(value.epoch) || (value.epoch as number) < 1) throw invalid(`${prefix}epoch`, "epoch must be a positive whole number.");
 	if (value.author !== author) throw invalid(`${prefix}author`, "author must be you.");
-	const signature = item.string("signature", base64Of(SIGNATURE_BYTES), "signature must be an Ed25519 signature.");
+	const signature = item.string("signature", base64Of(SIGNATURE_BYTES), "signature must be an Ed25519 + ML-DSA-87 signature.");
 	const fields = entry(item.object("entry"), `${prefix}entry.`);
 
 	const normalized = { uid, folderId: folder.folderId, epoch: value.epoch as number, revision: value.revision as number, author, entry: fields, signature };
@@ -210,14 +211,14 @@ export async function createIdentity(ctx: Context, api: Api): Promise<Response> 
 	if (!user.kdf) throw new ApiError(409, "UPGRADE_REQUIRED", "Upgrade the account security before sharing.");
 	const bundleValue = input.object("bundle");
 	const bundle = new Input(bundleValue, "bundle.");
-	if (bundleValue.version !== 1) throw invalid("bundle.version", "version must be 1.");
+	if (bundleValue.version !== 2) throw invalid("bundle.version", "version must be 2.");
 	if (bundleValue.username !== user.username) throw invalid("bundle.username", "username must be your username.");
-	const signingKey = bundle.string("signingKey", base64Of(SIGNING_KEY_BYTES), "signingKey must be an Ed25519 public key.");
+	const signingKey = bundle.string("signingKey", base64Of(SIGNING_KEY_BYTES), "signingKey must be an Ed25519 + ML-DSA-87 public key.");
 	const encryptionKey = bundle.string("encryptionKey", base64Of(ENCRYPTION_KEY_BYTES), "encryptionKey must be an X-Wing public key.");
-	const signature = input.string("signature", base64Of(SIGNATURE_BYTES), "signature must be an Ed25519 signature.");
+	const signature = input.string("signature", base64Of(SIGNATURE_BYTES), "signature must be an Ed25519 + ML-DSA-87 signature.");
 	const secrets = input.string("secrets", (text) => text.length > 0 && text.length <= 8_192 && BASE64.test(text), "secrets must be the encrypted secret keys.");
 
-	const stored = JSON.stringify({ version: 1, username: user.username, signingKey, encryptionKey });
+	const stored = JSON.stringify({ version: 2, username: user.username, signingKey, encryptionKey });
 	if (!(await api.database.sharing.createIdentity(user.username, stored, signature, secrets)))
 		throw new ApiError(409, "IDENTITY_EXISTS", "Sharing is already set up for this account.");
 

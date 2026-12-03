@@ -22,8 +22,23 @@ const entryProperties = {
 	favorite: { ...encrypted, default: "" },
 	otp: { ...encrypted, default: "" },
 	kind: { ...encrypted, default: "", description: "Encrypted item type. Empty means a login." },
-	data: { ...encrypted, default: "", maxLength: 70000, description: "Encrypted item content, for example an SSH or PGP key." },
+	data: { ...encrypted, default: "", maxLength: 140000, description: "Encrypted item content, for example an SSH or PGP key." },
 };
+
+const timeProperties = {
+	createdAt: { type: "string", format: "date-time" },
+	updatedAt: { type: "string", format: "date-time" },
+	passwordChangedAt: { type: "string", format: "date-time" },
+};
+
+const indexUpdate = {
+	type: "object",
+	required: ["data", "revision"],
+	description:
+		"The new encrypted vault index and the revision the change is based on. Required once an account has an index. The change is refused with VAULT_INDEX_CHANGED when the revision is no longer the current one.",
+	properties: { data: { ...encrypted, maxLength: 8000000 }, revision: { type: "integer", minimum: 0 } },
+};
+const withIndex = { type: "object", properties: { index: indexUpdate } };
 
 const idParameter = (description: string) => [{ name: "id", in: "path", required: true, description, schema: string }];
 
@@ -80,6 +95,21 @@ export const openApiDocument = {
 				],
 			},
 			EntryInput: { type: "object", required: ["website", "username", "password", "message"], properties: entryProperties },
+			EntryWrite: {
+				allOf: [
+					ref("EntryInput"),
+					{
+						type: "object",
+						description: "Clients that keep a vault index send the item's times, and the server stores them as sent.",
+						properties: { ...timeProperties, index: indexUpdate },
+					},
+				],
+			},
+			VaultIndex: {
+				type: ["object", "null"],
+				description: "The encrypted vault index, or null when the account has none yet.",
+				properties: { data: encrypted, revision: { type: "integer", minimum: 1 } },
+			},
 			Account: {
 				type: "object",
 				properties: {
@@ -119,9 +149,12 @@ export const openApiDocument = {
 				type: "object",
 				required: ["version", "username", "signingKey", "encryptionKey"],
 				properties: {
-					version: { const: 1 },
+					version: { const: 2 },
 					username: string,
-					signingKey: { ...string, description: "Ed25519 public key in base64." },
+					signingKey: {
+						...string,
+						description: "Hybrid Ed25519 + ML-DSA-87 public key in base64: the 32 byte Ed25519 key followed by the 2,592 byte ML-DSA-87 key.",
+					},
 					encryptionKey: { ...string, description: "X-Wing (X25519 + ML-KEM-768) public key in base64." },
 				},
 			},
@@ -129,7 +162,11 @@ export const openApiDocument = {
 				type: "object",
 				properties: {
 					bundle: ref("IdentityBundle"),
-					signature: { ...string, description: "The bundle signed by its own signing key. Clients verify it and compare the contact code with the person." },
+					signature: {
+						...string,
+						description:
+							"The bundle signed by its own signing key: a 64 byte Ed25519 signature followed by a 4,627 byte ML-DSA-87 signature. Clients verify both and compare the contact code with the person.",
+					},
 				},
 			},
 			SignedManifest: {
@@ -139,7 +176,7 @@ export const openApiDocument = {
 					manifest: {
 						type: "object",
 						properties: {
-							version: { const: 1 },
+							version: { const: 2 },
 							folderId: string,
 							revision: { type: "integer" },
 							epoch: { type: "integer" },
@@ -276,12 +313,12 @@ export const openApiDocument = {
 			put: {
 				summary: "Change the master password or upgrade the key derivation",
 				description:
-					"Every stored password must be sent again, encrypted with the new key, including kind and data. All sessions end and a new one is returned.",
+					"Every stored password must be sent again, encrypted with the new key, including kind and data. All sessions end and a new one is returned. Accounts with a vault index also send a new index sealed with the new key.",
 				security: secured,
 				requestBody: body({
 					type: "object",
 					required: ["password", "newPassword", "kdf", "passwords"],
-					properties: { password: passwordHash, newPassword: passwordHash, kdf: string, passwords: { type: "array", items: ref("Entry") } },
+					properties: { password: passwordHash, newPassword: passwordHash, kdf: string, passwords: { type: "array", items: ref("Entry") }, index: indexUpdate },
 				}),
 				responses: { 200: ok("Changed", ref("Session")), ...errors("401", "403", "409", "422") },
 			},
@@ -395,13 +432,16 @@ export const openApiDocument = {
 			get: {
 				summary: "Every stored password",
 				security: secured,
-				responses: { 200: ok("Passwords", { type: "object", properties: { passwords: { type: "array", items: ref("Entry") } } }), ...errors("401") },
+				responses: {
+					200: ok("Passwords", { type: "object", properties: { passwords: { type: "array", items: ref("Entry") }, index: ref("VaultIndex") } }),
+					...errors("401"),
+				},
 			},
 			post: {
 				summary: "Store a password",
 				security: secured,
-				requestBody: body(ref("EntryInput")),
-				responses: { 201: ok("Stored", ref("Entry")), ...errors("401", "403", "422") },
+				requestBody: body(ref("EntryWrite")),
+				responses: { 201: ok("Stored", ref("Entry")), ...errors("401", "403", "409", "422") },
 			},
 			patch: {
 				summary: "Change fields of several passwords at once",
@@ -411,7 +451,11 @@ export const openApiDocument = {
 					type: "object",
 					required: ["passwords"],
 					properties: {
-						passwords: { type: "array", items: { type: "object", required: ["id"], properties: { id: { type: "integer" }, ...entryProperties } } },
+						passwords: {
+							type: "array",
+							items: { type: "object", required: ["id"], properties: { id: { type: "integer" }, ...entryProperties, ...timeProperties } },
+						},
+						index: indexUpdate,
 					},
 				}),
 				responses: { 204: ok("Changed"), ...errors("401", "409", "422") },
@@ -419,8 +463,17 @@ export const openApiDocument = {
 			delete: {
 				summary: "Delete every password",
 				security: secured,
-				requestBody: body(confirm),
-				responses: { 204: ok("Deleted"), ...errors("401", "403", "422") },
+				requestBody: body({ ...confirm, properties: { ...confirm.properties, index: indexUpdate } }),
+				responses: { 204: ok("Deleted"), ...errors("401", "403", "409", "422") },
+			},
+		},
+		"/passwords/index": {
+			put: {
+				summary: "Save the vault index without changing items",
+				description: "Used for an account's first index, and after the owner accepted the vault as the server has it.",
+				security: secured,
+				requestBody: body({ type: "object", required: ["index"], properties: { index: indexUpdate } }),
+				responses: { 200: ok("Saved", { type: "object", properties: { revision: { type: "integer" } } }), ...errors("401", "409", "422") },
 			},
 		},
 		"/passwords/import": {
@@ -428,8 +481,12 @@ export const openApiDocument = {
 				summary: "Store many passwords at once",
 				description: "Either every password is stored or, when one is invalid, none are.",
 				security: secured,
-				requestBody: body({ type: "object", required: ["passwords"], properties: { passwords: { type: "array", items: ref("ImportEntry") } } }),
-				responses: { 201: ok("Stored", { type: "object", properties: { imported: { type: "integer" } } }), ...errors("401", "403", "422") },
+				requestBody: body({
+					type: "object",
+					required: ["passwords"],
+					properties: { passwords: { type: "array", items: ref("ImportEntry") }, index: indexUpdate },
+				}),
+				responses: { 201: ok("Stored", { type: "object", properties: { imported: { type: "integer" } } }), ...errors("401", "403", "409", "422") },
 			},
 		},
 		"/passwords/{id}": {
@@ -443,14 +500,15 @@ export const openApiDocument = {
 				summary: "Replace a password",
 				security: secured,
 				parameters: idParameter("Password id."),
-				requestBody: body(ref("EntryInput")),
-				responses: { 200: ok("Replaced", ref("Entry")), ...errors("401", "404", "422") },
+				requestBody: body(ref("EntryWrite")),
+				responses: { 200: ok("Replaced", ref("Entry")), ...errors("401", "404", "409", "422") },
 			},
 			delete: {
 				summary: "Delete a password",
 				security: secured,
 				parameters: idParameter("Password id."),
-				responses: { 204: ok("Deleted"), ...errors("401", "404") },
+				requestBody: { required: false, ...json(withIndex) },
+				responses: { 204: ok("Deleted"), ...errors("401", "404", "409", "422") },
 			},
 		},
 		"/sharing/identity": {

@@ -424,7 +424,7 @@ describe("upgrade from a PHP-era SQLite database", () => {
 		expect(await server.exited).toBe(0);
 
 		expect(tableSchema(databaseFile)[0]).toBe(originalSchema[0]);
-		expect(columns(databaseFile, "users")).toEqual([...originalUserColumns, "kdf"]);
+		expect(columns(databaseFile, "users")).toEqual([...originalUserColumns, "kdf", "vault_index", "vault_index_revision"]);
 		expect(columns(databaseFile, "passwords")).toEqual([
 			...originalPasswordColumns,
 			"folder",

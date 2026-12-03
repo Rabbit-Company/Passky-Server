@@ -32,6 +32,7 @@ export const errorMessages = {
 	34: "Passwords have changed on another device. Refresh them and try again.",
 	35: "Key derivation parameters are invalid!",
 	36: "This vault contains SSH or PGP keys. Update Passky to change the master password.",
+	37: "This vault is protected by a newer Passky app. Update Passky to save changes.",
 	300: "Website needs to be encrypted with XChaCha20.",
 	301: "Username needs to be encrypted with XChaCha20.",
 	302: "Password needs to be encrypted with XChaCha20.",

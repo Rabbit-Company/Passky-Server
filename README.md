@@ -52,7 +52,10 @@ Passky is built on **zero-knowledge encryption**. Your master password and your 
 2. **Only the sign-in key reaches the server**, and the server hashes it again with Argon2id before storing it. The encryption key never leaves your device.
 3. **Every item is encrypted with XChaCha20-Poly1305**, an authenticated cipher. Any change to stored data is detected, every field is tied to its own item so a server can not move it into another one, and fields are padded so their exact length stays hidden.
 4. **Your account stays protected** by an optional second factor and by limits on wrong passwords and wrong codes.
-5. **Sharing does not trust the server either.** Every person has their own keys, made on their device. You compare their contact code once, and Passky refuses to share if the server ever hands out a different key. Folder keys are sent with **X25519 and ML-KEM-768** together, so they stay safe even against future quantum computers, and the folder owner signs who belongs to the folder.
+5. **Sharing does not trust the server either.** Every person has their own keys, made on their device. You compare their contact code once, and Passky refuses to share if the server ever hands out a different key. Folder keys are sent with **X25519 and ML-KEM-768** together, so they stay safe even against future quantum computers, and every signature combines **Ed25519 with ML-DSA-87**, including the folder owner's list of who belongs to the folder.
+6. **The server can not hide or roll back your data.** Your devices keep an encrypted index of the vault and notice if the server leaves out an item, brings back an older copy of one or serves an older vault.
+
+The [security whitepaper](https://github.com/Rabbit-Company/Passky-Server/blob/main/docs/security.md) explains every step in detail, with diagrams, and lists what the server can and can not see.
 
 Accounts created with older versions of Passky keep working and can be upgraded to this design in one step.
 
@@ -60,37 +63,49 @@ Accounts created with older versions of Passky keep working and can be upgraded 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/comparison-dark.svg">
-  <img src="docs/images/comparison-light.svg" alt="Comparison of Passky with Bitwarden, NordPass, Dashlane, 1Password and LastPass by price, free plan, passkeys, authenticator codes, security keys, SSH agent, Linux app, encryption, key derivation, open source, self-hosting, password sharing, sharing on the free plan and sharing encryption">
+  <img src="docs/images/comparison-light.svg" alt="Comparison of Passky with Bitwarden, NordPass, Dashlane, 1Password and LastPass by price, free plan, open source, self-hosting, Linux app, passkeys, authenticator codes, security keys, SSH agent, post-quantum SSH keys, PGP key generation, vault encryption, key derivation, password sharing, sharing on the free plan, sharing encryption and contact verification">
 </picture>
 
 <details>
 <summary>Comparison as a table</summary>
 
-| Feature               |        Passky        |          Bitwarden           |    NordPass     | Dashlane |  1Password  |   LastPass    |
-| --------------------- | :------------------: | :--------------------------: | :-------------: | :------: | :---------: | :-----------: |
-| Premium price         |       $2.00/mo       |           $1.65/mo           |    €2.99/mo     | €3.93/mo |  $3.99/mo   |   $3.00/mo    |
-| Free plan             |    100 passwords     |          Unlimited           | 1 active device |   None   |    None     | 1 device type |
-| Passkeys              |         Yes          |             Yes              |       Yes       |   Yes    |     Yes     |      Yes      |
-| Authenticator codes   |         Yes          |           Premium            |     Premium     |   Yes    |     Yes     |      No¹      |
-| Security keys for 2FA |         Yes          |             Yes              |       Yes       |   No²    |     Yes     |    Premium    |
-| SSH agent             |         Yes          |             Yes              |       No        |    No    |     Yes     |      No       |
-| Linux app             |         Yes          |             Yes              |       Yes       |    No    |     Yes     |      No       |
-| Encryption            |  XChaCha20-Poly1305  |           AES-256³           |    XChaCha20    | AES-256  | AES-256-GCM |    AES-256    |
-| Key derivation        |       Argon2id       |      PBKDF2 or Argon2id      |    Argon2id     | Argon2d  |   PBKDF2⁴   |    PBKDF2     |
-| Open source           |         Yes          |             Yes              |       No        | Partial⁵ |     No      |      No       |
-| Self-hosting          |         Yes          | Paid features need a license |       No        |    No    |     No      |      No       |
-| Password sharing      |         Yes          |             Yes              |       Yes       |   Yes    |     Yes     |      Yes      |
-| Sharing on free plan  |         Yes          |           1 person           |       No        |    No    |     No      |  One-to-one   |
-| Sharing encryption    | X25519 + ML-KEM-768⁶ |           RSA-2048           |     X25519      | RSA-2048 |  RSA-2048   |   RSA-2048    |
+| Feature               |        Passky        |          Bitwarden           |       NordPass        | Dashlane |  1Password  |   LastPass    |
+| --------------------- | :------------------: | :--------------------------: | :-------------------: | :------: | :---------: | :-----------: |
+| **Price**             |                      |                              |                       |          |             |               |
+| Premium price         |       $2.00/mo       |           $1.65/mo           |       €2.99/mo        | €3.93/mo |  $3.99/mo   |   $3.00/mo    |
+| Free plan             |    100 passwords     |          Unlimited           |    1 active device    |   None   |    None     | 1 device type |
+| **Openness**          |                      |                              |                       |          |             |               |
+| Open source           |         Yes          |             Yes              |          No           | Partial¹ |     No      |      No       |
+| Self-hosting          |         Yes          | Paid features need a license |          No           |    No    |     No      |      No       |
+| **Features**          |                      |                              |                       |          |             |               |
+| Linux app             |         Yes          |             Yes              |          Yes          |    No    |     Yes     |      No       |
+| Passkeys              |         Yes          |             Yes              |          Yes          |   Yes    |     Yes     |      Yes      |
+| Authenticator codes   |         Yes          |           Premium            |        Premium        |   Yes    |     Yes     |      No²      |
+| Security keys for 2FA |         Yes          |             Yes              |          Yes          |   No³    |     Yes     |    Premium    |
+| SSH agent             |         Yes          |             Yes              |          No           |    No    |     Yes     |      No       |
+| Post-quantum SSH keys |         Yes⁴         |              No              |          No           |    No    |     No      |      No       |
+| PGP key generation    |         Yes⁵         |              No              |          No           |    No    |     No      |      No       |
+| **Encryption**        |                      |                              |                       |          |             |               |
+| Vault encryption      |  XChaCha20-Poly1305  |           AES-256⁶           |       XChaCha20       | AES-256  | AES-256-GCM |    AES-256    |
+| Key derivation        |       Argon2id       |      PBKDF2 or Argon2id      |       Argon2id        | Argon2d  |   PBKDF2⁷   |    PBKDF2     |
+| **Sharing**           |                      |                              |                       |          |             |               |
+| Password sharing      |         Yes          |             Yes              |          Yes          |   Yes    |     Yes     |      Yes      |
+| Sharing on free plan  |         Yes          |           1 person           |          No           |    No    |     No      |  One-to-one   |
+| Sharing encryption    | X25519 + ML-KEM-768⁸ |           RSA-2048           |        X25519         | RSA-2048 |  RSA-2048   |   RSA-2048    |
+| Contact verification  |      Code or QR      |        Organizations⁹        | Premium, desktop only |    No    | Trust log¹⁰ |      No       |
 
 Personal plans, price per month with yearly billing, without first-year discounts. NordPass and Dashlane in EUR as listed for EU visitors. Checked December 2026.
 
-1. LastPass keeps 2FA codes in the vault only on its Teams and Business plans.
-2. Dashlane uses security keys only for passwordless sign-in, not as a second factor.
-3. Bitwarden accounts created from November 2026 use a newer encryption scheme.
-4. 1Password adds a random 128-bit Secret Key to the master password.
-5. Dashlane publishes the source of its mobile apps under a non-commercial licence.
-6. ML-KEM-768 keeps shared passwords safe against future quantum computers, which could break RSA and X25519.
+1. Dashlane publishes the source of its mobile apps under a non-commercial licence.
+2. LastPass keeps 2FA codes in the vault only on its Teams and Business plans.
+3. Dashlane uses security keys only for passwordless sign-in, not as a second factor.
+4. ML-DSA-44 + Ed25519. Bitwarden and 1Password create Ed25519 or RSA SSH keys, the others none.
+5. Including post-quantum ML-DSA-87 + Ed448 keys (OpenPGP v6, RFC 9580).
+6. Bitwarden accounts created from November 2026 use a newer encryption scheme.
+7. 1Password adds a random 128-bit Secret Key to the master password.
+8. ML-KEM-768 keeps shared passwords safe against future quantum computers, which could break RSA and X25519.
+9. Bitwarden asks to compare fingerprint phrases when people are added to an organization.
+10. 1Password checks keys against its Account Trust Log instead of a code people compare.
 
 The table is generated together with the images by `bun scripts/comparison.ts`.
 
@@ -105,7 +120,7 @@ Passky Server runs on [Bun](https://bun.com/) and stores data in SQLite, MySQL, 
 
 All settings are described in the [configuration reference](https://github.com/Rabbit-Company/Passky-Server/blob/main/docs/configuration.md).
 
-Clients talk to the server through the [REST API](https://github.com/Rabbit-Company/Passky-Server/blob/main/docs/api.md).
+Clients talk to the server through the [REST API](https://github.com/Rabbit-Company/Passky-Server/blob/main/docs/api.md). How clients encrypt and share data is described in the [security whitepaper](https://github.com/Rabbit-Company/Passky-Server/blob/main/docs/security.md).
 
 ## Upgrade
 

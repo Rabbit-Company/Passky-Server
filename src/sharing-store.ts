@@ -129,6 +129,27 @@ export class SharingStore {
 		await transaction`DELETE FROM sharing_identities WHERE username = ${username}`;
 	}
 
+	/**
+	 * Removes everything from sharing version 1, which signed with Ed25519 alone. Version 2 does not trust those
+	 * signatures, so version 1 identities, their folders and memberships are deleted and people set up sharing again.
+	 */
+	async removeLegacy(): Promise<void> {
+		const legacyIdentity = '{"version":1,%';
+		const legacyFolder = '{"manifest":{"version":1,%';
+
+		await this.client.begin(async (transaction) => {
+			const folders = await transaction`SELECT folder_id FROM shared_folders WHERE manifest LIKE ${legacyFolder}`;
+			for (const row of folders) {
+				await transaction`DELETE FROM shared_items WHERE folder_id = ${row.folder_id}`;
+				await transaction`DELETE FROM folder_members WHERE folder_id = ${row.folder_id}`;
+				await transaction`DELETE FROM shared_folders WHERE folder_id = ${row.folder_id}`;
+			}
+
+			const identities = await transaction`SELECT username FROM sharing_identities WHERE bundle LIKE ${legacyIdentity}`;
+			for (const row of identities) await this.removeUser(transaction, row.username);
+		});
+	}
+
 	async ownedFolderCount(owner: string): Promise<number> {
 		const [row] = await this.client`SELECT COUNT(*) AS amount FROM shared_folders WHERE owner = ${owner}`;
 		return Number(row?.amount ?? 0);
