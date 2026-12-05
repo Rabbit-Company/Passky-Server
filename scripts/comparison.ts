@@ -15,7 +15,7 @@ const groups: [title: string, rows: Row[]][] = [
 	[
 		"Price",
 		[
-			["Premium price", [price("$2.00/mo"), price("$1.65/mo"), price("€2.99/mo"), price("€3.93/mo"), price("$3.99/mo"), price("$3.00/mo")]],
+			["Premium price", [price("€2.00/mo"), price("€1.53/mo"), price("€2.99/mo"), price("€3.93/mo"), price("€3.65/mo"), price("€2.90/mo")]],
 			[
 				"Free plan",
 				[
@@ -99,7 +99,8 @@ const groups: [title: string, rows: Row[]][] = [
 const rows = groups.flatMap(([, rows]) => rows);
 
 const notes = [
-	"Personal plans, price per month with yearly billing, without first-year discounts. NordPass and Dashlane in EUR as listed for EU visitors. Checked December 2026.",
+	"Personal plans, price per month with yearly billing, without first-year discounts, in EUR as listed for EU visitors.",
+	"Bitwarden bills only in USD, so its $1.65 is converted at the ECB rate of 4 December 2026. Checked December 2026.",
 	"¹ Dashlane publishes the source of its mobile apps under a non-commercial licence.",
 	"² LastPass keeps 2FA codes in the vault only on its Teams and Business plans.",
 	"³ Dashlane uses security keys only for passwordless sign-in, not as a second factor.",

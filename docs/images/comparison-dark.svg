@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="1354" viewBox="0 0 1170 1354" role="img" aria-labelledby="title description" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="1376" viewBox="0 0 1170 1376" role="img" aria-labelledby="title description" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
 <title id="title">Passky compared with other password managers</title>
-<desc id="description">Premium price: Passky $2.00/mo, Bitwarden $1.65/mo, NordPass €2.99/mo, Dashlane €3.93/mo, 1Password $3.99/mo, LastPass $3.00/mo. Free plan: Passky 100 passwords, Bitwarden Unlimited, NordPass 1 active device, Dashlane None, 1Password None, LastPass 1 device type. Open source: Passky Yes, Bitwarden Yes, NordPass No, Dashlane Partial¹, 1Password No, LastPass No. Self-hosting: Passky Yes, Bitwarden Paid features need a license, NordPass No, Dashlane No, 1Password No, LastPass No. Linux app: Passky Yes, Bitwarden Yes, NordPass Yes, Dashlane No, 1Password Yes, LastPass No. Passkeys: Passky Yes, Bitwarden Yes, NordPass Yes, Dashlane Yes, 1Password Yes, LastPass Yes. Authenticator codes: Passky Yes, Bitwarden Premium, NordPass Premium, Dashlane Yes, 1Password Yes, LastPass No². Security keys for 2FA: Passky Yes, Bitwarden Yes, NordPass Yes, Dashlane No³, 1Password Yes, LastPass Premium. SSH agent: Passky Yes, Bitwarden Yes, NordPass No, Dashlane No, 1Password Yes, LastPass No. Post-quantum SSH keys: Passky Yes⁴, Bitwarden No, NordPass No, Dashlane No, 1Password No, LastPass No. PGP key generation: Passky Yes⁵, Bitwarden No, NordPass No, Dashlane No, 1Password No, LastPass No. Vault encryption: Passky XChaCha20-Poly1305, Bitwarden AES-256⁶, NordPass XChaCha20, Dashlane AES-256, 1Password AES-256-GCM, LastPass AES-256. Key derivation: Passky Argon2id, Bitwarden PBKDF2 or Argon2id, NordPass Argon2id, Dashlane Argon2d, 1Password PBKDF2⁷, LastPass PBKDF2. Password sharing: Passky Yes, Bitwarden Yes, NordPass Yes, Dashlane Yes, 1Password Yes, LastPass Yes. Sharing on free plan: Passky Yes, Bitwarden 1 person, NordPass No, Dashlane No, 1Password No, LastPass One-to-one. Sharing encryption: Passky X25519 + ML-KEM-768⁸, Bitwarden RSA-2048, NordPass X25519, Dashlane RSA-2048, 1Password RSA-2048, LastPass RSA-2048. Contact verification: Passky Code or QR, Bitwarden Organizations⁹, NordPass Premium, desktop only, Dashlane No, 1Password Trust log¹⁰, LastPass No.</desc>
+<desc id="description">Premium price: Passky €2.00/mo, Bitwarden €1.53/mo, NordPass €2.99/mo, Dashlane €3.93/mo, 1Password €3.65/mo, LastPass €2.90/mo. Free plan: Passky 100 passwords, Bitwarden Unlimited, NordPass 1 active device, Dashlane None, 1Password None, LastPass 1 device type. Open source: Passky Yes, Bitwarden Yes, NordPass No, Dashlane Partial¹, 1Password No, LastPass No. Self-hosting: Passky Yes, Bitwarden Paid features need a license, NordPass No, Dashlane No, 1Password No, LastPass No. Linux app: Passky Yes, Bitwarden Yes, NordPass Yes, Dashlane No, 1Password Yes, LastPass No. Passkeys: Passky Yes, Bitwarden Yes, NordPass Yes, Dashlane Yes, 1Password Yes, LastPass Yes. Authenticator codes: Passky Yes, Bitwarden Premium, NordPass Premium, Dashlane Yes, 1Password Yes, LastPass No². Security keys for 2FA: Passky Yes, Bitwarden Yes, NordPass Yes, Dashlane No³, 1Password Yes, LastPass Premium. SSH agent: Passky Yes, Bitwarden Yes, NordPass No, Dashlane No, 1Password Yes, LastPass No. Post-quantum SSH keys: Passky Yes⁴, Bitwarden No, NordPass No, Dashlane No, 1Password No, LastPass No. PGP key generation: Passky Yes⁵, Bitwarden No, NordPass No, Dashlane No, 1Password No, LastPass No. Vault encryption: Passky XChaCha20-Poly1305, Bitwarden AES-256⁶, NordPass XChaCha20, Dashlane AES-256, 1Password AES-256-GCM, LastPass AES-256. Key derivation: Passky Argon2id, Bitwarden PBKDF2 or Argon2id, NordPass Argon2id, Dashlane Argon2d, 1Password PBKDF2⁷, LastPass PBKDF2. Password sharing: Passky Yes, Bitwarden Yes, NordPass Yes, Dashlane Yes, 1Password Yes, LastPass Yes. Sharing on free plan: Passky Yes, Bitwarden 1 person, NordPass No, Dashlane No, 1Password No, LastPass One-to-one. Sharing encryption: Passky X25519 + ML-KEM-768⁸, Bitwarden RSA-2048, NordPass X25519, Dashlane RSA-2048, 1Password RSA-2048, LastPass RSA-2048. Contact verification: Passky Code or QR, Bitwarden Organizations⁹, NordPass Premium, desktop only, Dashlane No, 1Password Trust log¹⁰, LastPass No.</desc>
 <rect x="10" y="10" width="1150" height="1080" rx="12" fill="#0d1117" stroke="#30363d"/>
 <path d="M22 10H1148a12 12 0 0 1 12 12V70H10V22a12 12 0 0 1 12-12Z" fill="#151b23"/>
 <rect x="272" y="10" width="148" height="1080" fill="#0f2847"/>
@@ -15,12 +15,12 @@
 <text x="28" y="92" font-size="13" font-weight="700" letter-spacing="1.2" fill="#9198a1">PRICE</text>
 <line x1="10" y1="104" x2="1160" y2="104" stroke="#30363d"/>
 <text x="28" y="135" font-size="17" font-weight="600" fill="#e6edf3">Premium price</text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="346" y="135">$2.00/mo</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="494" y="135">$1.65/mo</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="346" y="135">€2.00/mo</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="494" y="135">€1.53/mo</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="642" y="135">€2.99/mo</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="790" y="135">€3.93/mo</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="938" y="135">$3.99/mo</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="1086" y="135">$3.00/mo</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="938" y="135">€3.65/mo</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="1086" y="135">€2.90/mo</tspan></text>
 <line x1="10" y1="154" x2="1160" y2="154" stroke="#30363d"/>
 <text x="28" y="185" font-size="17" font-weight="600" fill="#e6edf3">Free plan</text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="346" y="185">100 passwords</tspan></text>
@@ -167,15 +167,16 @@
 <rect x="272" y="372" width="148" height="350" fill="none" stroke="#1f6feb" stroke-width="2"/>
 <rect x="272" y="756" width="148" height="100" fill="none" stroke="#1f6feb" stroke-width="2"/>
 <rect x="272" y="890" width="148" height="200" fill="none" stroke="#1f6feb" stroke-width="2"/>
-<text x="14" y="1116" font-size="14" fill="#9198a1">Personal plans, price per month with yearly billing, without first-year discounts. NordPass and Dashlane in EUR as listed for EU visitors. Checked December 2026.</text>
-<text x="14" y="1138" font-size="14" fill="#9198a1">¹ Dashlane publishes the source of its mobile apps under a non-commercial licence.</text>
-<text x="14" y="1160" font-size="14" fill="#9198a1">² LastPass keeps 2FA codes in the vault only on its Teams and Business plans.</text>
-<text x="14" y="1182" font-size="14" fill="#9198a1">³ Dashlane uses security keys only for passwordless sign-in, not as a second factor.</text>
-<text x="14" y="1204" font-size="14" fill="#9198a1">⁴ ML-DSA-44 + Ed25519. Bitwarden and 1Password create Ed25519 or RSA SSH keys, the others none.</text>
-<text x="14" y="1226" font-size="14" fill="#9198a1">⁵ Including post-quantum ML-DSA-87 + Ed448 keys (OpenPGP v6, RFC 9580).</text>
-<text x="14" y="1248" font-size="14" fill="#9198a1">⁶ Bitwarden accounts created from November 2026 use a newer encryption scheme.</text>
-<text x="14" y="1270" font-size="14" fill="#9198a1">⁷ 1Password adds a random 128-bit Secret Key to the master password.</text>
-<text x="14" y="1292" font-size="14" fill="#9198a1">⁸ ML-KEM-768 keeps shared passwords safe against future quantum computers, which could break RSA and X25519.</text>
-<text x="14" y="1314" font-size="14" fill="#9198a1">⁹ Bitwarden asks to compare fingerprint phrases when people are added to an organization.</text>
-<text x="14" y="1336" font-size="14" fill="#9198a1">¹⁰ 1Password checks keys against its Account Trust Log instead of a code people compare.</text>
+<text x="14" y="1116" font-size="14" fill="#9198a1">Personal plans, price per month with yearly billing, without first-year discounts, in EUR as listed for EU visitors.</text>
+<text x="14" y="1138" font-size="14" fill="#9198a1">Bitwarden bills only in USD, so its $1.65 is converted at the ECB rate of 4 December 2026. Checked December 2026.</text>
+<text x="14" y="1160" font-size="14" fill="#9198a1">¹ Dashlane publishes the source of its mobile apps under a non-commercial licence.</text>
+<text x="14" y="1182" font-size="14" fill="#9198a1">² LastPass keeps 2FA codes in the vault only on its Teams and Business plans.</text>
+<text x="14" y="1204" font-size="14" fill="#9198a1">³ Dashlane uses security keys only for passwordless sign-in, not as a second factor.</text>
+<text x="14" y="1226" font-size="14" fill="#9198a1">⁴ ML-DSA-44 + Ed25519. Bitwarden and 1Password create Ed25519 or RSA SSH keys, the others none.</text>
+<text x="14" y="1248" font-size="14" fill="#9198a1">⁵ Including post-quantum ML-DSA-87 + Ed448 keys (OpenPGP v6, RFC 9580).</text>
+<text x="14" y="1270" font-size="14" fill="#9198a1">⁶ Bitwarden accounts created from November 2026 use a newer encryption scheme.</text>
+<text x="14" y="1292" font-size="14" fill="#9198a1">⁷ 1Password adds a random 128-bit Secret Key to the master password.</text>
+<text x="14" y="1314" font-size="14" fill="#9198a1">⁸ ML-KEM-768 keeps shared passwords safe against future quantum computers, which could break RSA and X25519.</text>
+<text x="14" y="1336" font-size="14" fill="#9198a1">⁹ Bitwarden asks to compare fingerprint phrases when people are added to an organization.</text>
+<text x="14" y="1358" font-size="14" fill="#9198a1">¹⁰ 1Password checks keys against its Account Trust Log instead of a code people compare.</text>
 </svg>

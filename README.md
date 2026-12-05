@@ -72,7 +72,7 @@ Accounts created with older versions of Passky keep working and can be upgraded 
 | Feature               |        Passky        |          Bitwarden           |       NordPass        | Dashlane |  1Password  |   LastPass    |
 | --------------------- | :------------------: | :--------------------------: | :-------------------: | :------: | :---------: | :-----------: |
 | **Price**             |                      |                              |                       |          |             |               |
-| Premium price         |       $2.00/mo       |           $1.65/mo           |       €2.99/mo        | €3.93/mo |  $3.99/mo   |   $3.00/mo    |
+| Premium price         |       €2.00/mo       |           €1.53/mo           |       €2.99/mo        | €3.93/mo |  €3.65/mo   |   €2.90/mo    |
 | Free plan             |    100 passwords     |          Unlimited           |    1 active device    |   None   |    None     | 1 device type |
 | **Openness**          |                      |                              |                       |          |             |               |
 | Open source           |         Yes          |             Yes              |          No           | Partial¹ |     No      |      No       |
@@ -94,7 +94,7 @@ Accounts created with older versions of Passky keep working and can be upgraded 
 | Sharing encryption    | X25519 + ML-KEM-768⁸ |           RSA-2048           |        X25519         | RSA-2048 |  RSA-2048   |   RSA-2048    |
 | Contact verification  |      Code or QR      |        Organizations⁹        | Premium, desktop only |    No    | Trust log¹⁰ |      No       |
 
-Personal plans, price per month with yearly billing, without first-year discounts. NordPass and Dashlane in EUR as listed for EU visitors. Checked December 2026.
+Personal plans, price per month with yearly billing, without first-year discounts, in EUR as listed for EU visitors. Bitwarden bills only in USD, so its $1.65 is converted at the ECB rate of 4 December 2026. Checked December 2026.
 
 1. Dashlane publishes the source of its mobile apps under a non-commercial licence.
 2. LastPass keeps 2FA codes in the vault only on its Teams and Business plans.
