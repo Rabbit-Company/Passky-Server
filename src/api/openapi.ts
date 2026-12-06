@@ -22,7 +22,7 @@ const entryProperties = {
 	favorite: { ...encrypted, default: "" },
 	otp: { ...encrypted, default: "" },
 	kind: { ...encrypted, default: "", description: "Encrypted item type. Empty means a login." },
-	data: { ...encrypted, default: "", maxLength: 140000, description: "Encrypted item content, for example an SSH or PGP key." },
+	data: { ...encrypted, default: "", maxLength: 140000, description: "Encrypted item content, for example an SSH or PGP key, or an SSO reminder stored as a note." },
 };
 
 const timeProperties = {

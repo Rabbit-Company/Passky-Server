@@ -41,6 +41,7 @@ const groups: [title: string, rows: Row[]][] = [
 		[
 			["Linux app", [yes, yes, yes, no, yes, no]],
 			["Passkeys", [yes, yes, yes, yes, yes, yes]],
+			["SSO reminders", [yes, ["Requested¹¹", "mixed"], ["Unverified¹³", "plain"], ["Unverified¹⁴", "plain"], ["Yes¹²", "good"], ["No¹⁵", "bad"]]],
 			["Authenticator codes", [yes, ["Premium", "mixed"], ["Premium", "mixed"], yes, yes, ["No²", "bad"]]],
 			["Security keys for 2FA", [yes, yes, yes, ["No³", "bad"], yes, ["Premium", "mixed"]]],
 			["SSH agent", [yes, yes, no, no, yes, no]],
@@ -101,6 +102,7 @@ const rows = groups.flatMap(([, rows]) => rows);
 const notes = [
 	"Personal plans, price per month with yearly billing, without first-year discounts, in EUR as listed for EU visitors.",
 	"Bitwarden bills only in USD, so its $1.65 is converted at the ECB rate of 4 December 2026. Checked December 2026.",
+	"Unverified means public evidence did not establish current support or absence.",
 	"¹ Dashlane publishes the source of its mobile apps under a non-commercial licence.",
 	"² LastPass keeps 2FA codes in the vault only on its Teams and Business plans.",
 	"³ Dashlane uses security keys only for passwordless sign-in, not as a second factor.",
@@ -111,6 +113,11 @@ const notes = [
 	"⁸ ML-KEM-768 keeps shared passwords safe against future quantum computers, which could break RSA and X25519.",
 	"⁹ Bitwarden asks to compare fingerprint phrases when people are added to an organization.",
 	"¹⁰ 1Password checks keys against its Account Trust Log instead of a code people compare.",
+	"¹¹ Bitwarden's social login reminder remains a community feature request as of November 2026.",
+	"¹² 1Password saves the provider used to sign in to a website.",
+	"¹³ A NordPass user reported no automatic social sign-in save prompt in March 2026.",
+	"¹⁴ A Dashlane subreddit reply put this feature on a to-do list in April 2024. Current support is unverified.",
+	"¹⁵ LastPass Support says it cannot store sign-in details for third-party provider logins.",
 ];
 
 const themes = {

@@ -75,6 +75,10 @@ Every stored password also carries `createdAt`, `updatedAt` and `passwordChanged
 - Imports may send the original `createdAt`, `updatedAt` and `passwordChangedAt` of another password manager. Each must be between the year 2000 and now.
 - Items stored before these fields existed get the time of the server upgrade.
 
+### SSO login reminders
+
+Clients can save a passwordless SSO login reminder as a `note` item. Before encryption, its `data` is JSON with `text` set to an empty string, `ssoOnly` set to `true`, and `sso` set to the provider name. The website is stored in `website`, the optional account email or username in `username`, and any extra note in `message`. The server stores these fields as encrypted values and does not learn the provider. No database migration or new API endpoint is needed.
+
 ### Vault index
 
 The vault index lets a device notice when the server leaves out an item, brings back an older copy of one or changes one. The client builds it: a short hash of every encrypted item with its three times, encrypted with the vault key. The server only stores it and can not read it.

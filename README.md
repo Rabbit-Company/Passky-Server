@@ -63,7 +63,7 @@ Accounts created with older versions of Passky keep working and can be upgraded 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/comparison-dark.svg">
-  <img src="docs/images/comparison-light.svg" alt="Comparison of Passky with Bitwarden, NordPass, Dashlane, 1Password and LastPass by price, free plan, open source, self-hosting, Linux app, passkeys, authenticator codes, security keys, SSH agent, post-quantum SSH keys, PGP key generation, vault encryption, key derivation, password sharing, sharing on the free plan, sharing encryption and contact verification">
+  <img src="docs/images/comparison-light.svg" alt="Comparison of Passky with Bitwarden, NordPass, Dashlane, 1Password and LastPass by price, free plan, open source, self-hosting, Linux app, passkeys, SSO provider reminders, authenticator codes, security keys, SSH agent, post-quantum SSH keys, PGP key generation, vault encryption, key derivation, password sharing, sharing on the free plan, sharing encryption and contact verification">
 </picture>
 
 <details>
@@ -80,6 +80,7 @@ Accounts created with older versions of Passky keep working and can be upgraded 
 | **Features**          |                      |                              |                       |          |             |               |
 | Linux app             |         Yes          |             Yes              |          Yes          |    No    |     Yes     |      No       |
 | Passkeys              |         Yes          |             Yes              |          Yes          |   Yes    |     Yes     |      Yes      |
+| SSO reminders         |         Yes          |         Requested¹¹          |     Unverified¹³      | Unverified¹⁴ |    Yes¹²    |     No¹⁵      |
 | Authenticator codes   |         Yes          |           Premium            |        Premium        |   Yes    |     Yes     |      No²      |
 | Security keys for 2FA |         Yes          |             Yes              |          Yes          |   No³    |     Yes     |    Premium    |
 | SSH agent             |         Yes          |             Yes              |          No           |    No    |     Yes     |      No       |
@@ -106,6 +107,13 @@ Personal plans, price per month with yearly billing, without first-year discount
 8. ML-KEM-768 keeps shared passwords safe against future quantum computers, which could break RSA and X25519.
 9. Bitwarden asks to compare fingerprint phrases when people are added to an organization.
 10. 1Password checks keys against its Account Trust Log instead of a code people compare.
+11. Bitwarden's [social login feature request](https://community.bitwarden.com/t/social-third-party-login/13064?page=3) was still active in November 2026.
+12. 1Password [saves which provider you use to sign in to a website](https://support.1password.com/sign-in-with-provider/).
+13. A March 2026 [NordPass user report](https://www.reddit.com/r/NordPass/comments/1rig0mk/nord_vs_proton_pass_vs_1password/) says it did not automatically offer to save Google or Apple sign-ins. This does not establish whether a manual reminder exists.
+14. An April 2024 [Dashlane feature request](https://www.reddit.com/r/Dashlane/comments/1bswibn/) received a reply saying the feature was on the to-do list. Its current status is unverified.
+15. [LastPass Support](https://community.lastpass.com/discussion/1309/so-many-apps-today-use-alternate-methods-for-logging-in-lastpass-needs-to-be-able-to-store-that-info-too) says it does not support storing login details for accounts using providers such as Google, Microsoft, or Apple.
+
+Unverified means public evidence did not establish current support or absence. Browser autofill is available in all six managers, so it is not shown as a difference.
 
 The table is generated together with the images by `bun scripts/comparison.ts`.
 
