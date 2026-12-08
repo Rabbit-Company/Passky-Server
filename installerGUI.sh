@@ -18,6 +18,9 @@ else
 	echo "SERVER_CORES=1" >> .env
 fi
 
+# Keeps sessions valid across restarts. Generated once, keep it when you edit this file.
+echo "SERVER_SECRET=$(od -An -tx1 -N32 /dev/urandom | tr -d ' \n')" >> .env
+
 ADMIN_USERNAME=$(whiptail --title "Passky Installer - Admin Settings" --inputbox "Provide username for your Admin Panel.\n\nOn Admin Panel you will be able to manage passky accounts." 12 78 admin 3>&1 1>&2 2>&3)
 while [[ -z "$ADMIN_USERNAME" ]];
 do

@@ -4,7 +4,8 @@ import { config } from "../config.ts";
 import { hashClientPassword } from "../security.ts";
 import { today } from "../time.ts";
 import type { EncryptedPasswordUpdate } from "../types.ts";
-import { signedIn, signOutEverywhere, type Api } from "./context.ts";
+import { clientIp, signedIn, signOutEverywhere, type Api } from "./context.ts";
+import { deviceBinding } from "./sessions.ts";
 import { confirmPassword } from "./credentials.ts";
 import { clientHash, items, kdf, submittedEntry, vaultIndex } from "./fields.ts";
 import { ApiError, readBody, respond } from "./http.ts";
@@ -49,7 +50,7 @@ function sharingUpdate(input: Input): { secrets: string; state: string | null } 
 }
 
 export async function changeMasterPassword(ctx: Context, api: Api): Promise<Response> {
-	const { user } = await signedIn(ctx, api);
+	const { session, user } = await signedIn(ctx, api);
 	const input = new Input(await readBody(ctx));
 
 	await confirmPassword(api, user, input);
@@ -66,7 +67,8 @@ export async function changeMasterPassword(ctx: Context, api: Api): Promise<Resp
 
 	await signOutEverywhere(api, user.username);
 
-	return respond(200, await api.sessions.create(user.username));
+	// The new session stays bound to the key of the device that changed the password.
+	return respond(200, { ...(await api.sessions.create(user.username, clientIp(ctx), session.macKey)), ...deviceBinding(session.macKey) });
 }
 
 export async function redeemLicense(ctx: Context, api: Api): Promise<Response> {

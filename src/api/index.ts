@@ -1,5 +1,6 @@
 import type { Context, Web } from "@rabbit-company/web";
 
+import { StoreUnavailableError } from "../cache.ts";
 import { registerRouteLabels } from "../metrics.ts";
 import { changeMasterPassword, deleteAccount, getAccount, redeemLicense } from "./account.ts";
 import type { Api } from "./context.ts";
@@ -18,7 +19,7 @@ import {
 } from "./passwords.ts";
 import { accountKdf, createAccount, serverInfo, usernameReminder } from "./public.ts";
 import { addSecurityKey, listSecurityKeys, registrationOptions, removeSecurityKey, renameSecurityKey } from "./security-keys.ts";
-import { createSession, deleteAllSessions, deleteCurrentSession } from "./sessions.ts";
+import { createSession, deleteAllSessions, deleteCurrentSession, deleteSession, listSessions, updateCurrentSession } from "./sessions.ts";
 import {
 	acceptFolder,
 	createFolder,
@@ -52,7 +53,10 @@ export const routes: [Method, string, Handler][] = [
 	["post", "/accounts/username-reminder", usernameReminder],
 
 	["post", "/sessions", createSession],
+	["get", "/sessions", listSessions],
 	["delete", "/sessions/current", deleteCurrentSession],
+	["patch", "/sessions/current", updateCurrentSession],
+	["delete", "/sessions/:id", deleteSession],
 	["delete", "/sessions", deleteAllSessions],
 
 	["get", "/account", getAccount],
@@ -102,6 +106,11 @@ export const routes: [Method, string, Handler][] = [
 
 export function apiFailure(error: unknown): Response {
 	if (error instanceof ApiError) return failure(error);
+	if (error instanceof StoreUnavailableError) {
+		return failure(
+			new ApiError(503, "STORE_UNAVAILABLE", "The server can not reach its session store. Please try again shortly.", {}, { "Retry-After": "30" }),
+		);
+	}
 
 	return failure(new ApiError(500, "INTERNAL_ERROR", "Something went wrong on the server. Please try again."));
 }

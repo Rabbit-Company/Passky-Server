@@ -7,6 +7,7 @@ const managers = ["Passky", "Bitwarden", "NordPass", "Dashlane", "1Password", "L
 
 const yes: Cell = ["Yes", "good"];
 const no: Cell = ["No", "bad"];
+const unverified: Cell = ["Unverified", "plain"];
 const price = (text: string): Cell => [text, "plain"];
 
 type Row = [label: string, cells: Cell[]];
@@ -44,6 +45,8 @@ const groups: [title: string, rows: Row[]][] = [
 			["SSO reminders", [yes, ["Requested¹¹", "mixed"], ["Unverified¹³", "plain"], ["Unverified¹⁴", "plain"], ["Yes¹²", "good"], ["No¹⁵", "bad"]]],
 			["Authenticator codes", [yes, ["Premium", "mixed"], ["Premium", "mixed"], yes, yes, ["No²", "bad"]]],
 			["Security keys for 2FA", [yes, yes, yes, ["No³", "bad"], yes, ["Premium", "mixed"]]],
+			["IP-bound sessions", [["Yes¹⁶", "good"], ["No¹⁷", "bad"], unverified, unverified, unverified, unverified]],
+			["Device-bound sessions", [["Yes¹⁸", "good"], ["No¹⁷", "bad"], unverified, unverified, unverified, unverified]],
 			["SSH agent", [yes, yes, no, no, yes, no]],
 			["Post-quantum SSH keys", [["Yes⁴", "good"], no, no, no, no, no]],
 			["PGP key generation", [["Yes⁵", "good"], no, no, no, no, no]],
@@ -74,6 +77,7 @@ const groups: [title: string, rows: Row[]][] = [
 					["PBKDF2", "bad"],
 				],
 			],
+			["Vault tamper detection", [["Yes¹⁹", "good"], ["No²⁰", "bad"], unverified, ["No²⁰", "bad"], unverified, ["No²⁰", "bad"]]],
 		],
 	],
 	[
@@ -118,6 +122,11 @@ const notes = [
 	"¹³ A NordPass user reported no automatic social sign-in save prompt in March 2026.",
 	"¹⁴ A Dashlane subreddit reply put this feature on a to-do list in April 2024. Current support is unverified.",
 	"¹⁵ LastPass Support says it cannot store sign-in details for third-party provider logins.",
+	"¹⁶ New Passky REST tokens require the sign-in IP. Other managers were not verified unless noted.",
+	"¹⁷ Bitwarden's server validates bearer JWTs without checking the sign-in IP or a device key. Self-hosted servers run this code.",
+	"¹⁸ X448 + ML-KEM-1024 key exchange, then an HMAC-SHA-512 proof on every request. A copied token is refused.",
+	"¹⁹ An encrypted item index lets each device notice a server that hides, adds, changes or rolls back items.",
+	"²⁰ A 2026 ETH Zurich study showed a malicious server could delete or swap items undetected. Later fixes not verified.",
 ];
 
 const themes = {

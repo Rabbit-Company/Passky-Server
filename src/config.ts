@@ -116,14 +116,20 @@ const limiterEnvironmentNames: Record<keyof typeof limiterDefaults, string> = {
 export type LegacyAction = keyof typeof limiterDefaults;
 
 export const config = {
-	version: "10.1.0",
+	version: "10.2.0",
 	host: env("SERVER_HOST", "0.0.0.0"),
 	port: integer("SERVER_PORT", 80, 1),
 	location: env("SERVER_LOCATION", "US"),
 	cores: integer("SERVER_CORES", navigator.hardwareConcurrency || 1, 1),
 
+	/** Keys for sessions and later uses are derived from it. Empty means a random secret at every start. */
+	secret: env("SERVER_SECRET"),
+
 	proxy: {
+		mode: env("REVERSE_PROXY", "auto"),
 		trustedProxies: parseTrustedProxies(env("TRUSTED_PROXIES")),
+		/** False when TRUSTED_PROXIES is empty and loopback and private networks are trusted by default. */
+		listed: env("TRUSTED_PROXIES") !== "",
 	},
 
 	burrowgate: {

@@ -1,7 +1,7 @@
 {
 	"name": "passky-server",
 	"description": "Server for Passky (password manager)",
-	"version": "10.1.0",
+	"version": "10.2.0",
 	"private": true,
 	"type": "module",
 	"author": "Rabbit Company",
@@ -22,18 +22,23 @@
 		"start": "bun src/index.ts",
 		"test": "bun --no-env-file test",
 		"check": "bun run typecheck && bun build --target=bun --outdir=/tmp/passky-server-check src/index.ts",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit",
+		"format": "bun fmt",
+		"format:check": "bun fmt --check"
 	},
 	"dependencies": {
 		"@rabbit-company/blake2b": "^2.1.0",
+		"@rabbit-company/curve448": "^1.0.0",
+		"@rabbit-company/ml-kem": "^1.0.0",
 		"@rabbit-company/openmetrics-client": "^2.0.1",
 		"@rabbit-company/password-entropy": "^2.1.0",
 		"@rabbit-company/password-generator": "^2.2.0",
 		"@rabbit-company/totp": "^1.0.1",
-		"@rabbit-company/web": "^0.21.0",
-		"@rabbit-company/web-middleware": "^0.21.0",
+		"@rabbit-company/web": "^0.22.0",
+		"@rabbit-company/web-middleware": "^0.22.0",
 		"@rabbit-company/webauthn": "^1.0.1",
-		"nodemailer": "^10.6.3"
+		"@rabbit-company/xchacha20": "^2.4.0",
+		"nodemailer": "^10.6.5"
 	},
 	"devDependencies": {
 		"@types/bun": "^1.4.5",

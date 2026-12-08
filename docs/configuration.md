@@ -22,11 +22,26 @@ On startup Passky runs only additive `CREATE TABLE IF NOT EXISTS` and `CREATE IN
 
 ## Reverse proxies and client IPs
 
-Sign-in tokens and rate limits are bound to the client IP, so Passky must see the real visitor address.
+Sign-in tokens, sessions and rate limits are bound to the client IP, so Passky must see the real visitor address. Two settings decide where it comes from. `REVERSE_PROXY` says which header to read, and `TRUSTED_PROXIES` says which addresses may send it. Requests from any other address use the connection's own IP, and their headers are ignored.
 
-If clients connect to Passky directly, set `TRUSTED_PROXIES=none`. If a reverse proxy runs in Docker or on the same LAN, leave `TRUSTED_PROXIES` empty, because loopback and private networks are trusted by default. For any other proxy, set `TRUSTED_PROXIES` to a comma-separated list of proxy IP addresses or CIDR ranges.
+| Setup                                                                           | `REVERSE_PROXY`   | `TRUSTED_PROXIES`              |
+| ------------------------------------------------------------------------------- | ----------------- | ------------------------------ |
+| nginx, Caddy, Traefik, Umbrel or Cloudflare Tunnel in Docker or on the same LAN | `auto` (default)  | empty                          |
+| Clients connect to Passky directly                                              | `none`            |                                |
+| Cloudflare proxies straight to Passky                                           | `cloudflare`      |                                |
+| BurrowGate                                                                      | `burrowgate`      |                                |
+| Several proxies in a row, or a proxy outside your network                       | `x-forwarded-for` | every proxy's address or range |
+| A proxy that overwrites `X-Real-IP` and does not set `X-Forwarded-For`          | `x-real-ip`       | the proxy's address            |
 
-From trusted proxies Passky reads the `CF-Connecting-IP` header first, then `X-Real-IP`, then `X-Forwarded-For`.
+`auto` reads `X-Forwarded-For`, and `X-Real-IP` only when there is no `X-Forwarded-For`. With an empty `TRUSTED_PROXIES` it trusts loopback and private networks, and reads only the last `X-Forwarded-For` entry, the one the proxy added. Clients on the same LAN keep their own addresses, and an address a client writes into the header itself is never used. Setting `TRUSTED_PROXIES=none` with `auto` ignores every header, like `none`.
+
+When you list proxies in `TRUSTED_PROXIES`, `X-Forwarded-For` is read from the right and every listed proxy is skipped, so chains of several proxies work. For example, Cloudflare in front of your own nginx needs nginx's address and [Cloudflare's ranges](https://www.cloudflare.com/ips/) in `TRUSTED_PROXIES`, with `REVERSE_PROXY=x-forwarded-for`.
+
+`cloudflare` trusts `CF-Connecting-IP` only from Cloudflare's own addresses and ignores `TRUSTED_PROXIES`. Only use it when Cloudflare connects to Passky without another proxy in between.
+
+`burrowgate` takes the client IP from BurrowGate's signature, so it needs `BURROWGATE_ORIGIN_SECRET`. When the secret is set and `REVERSE_PROXY` is unset, BurrowGate is used as before.
+
+Passky does not start when `REVERSE_PROXY` has an unknown value, when `x-forwarded-for` or `x-real-ip` has no proxy to trust, when `burrowgate` has no secret, or when the secret is set together with a value other than `burrowgate`.
 
 ### BurrowGate
 
@@ -50,7 +65,16 @@ Accounts created by Passky 8 have bcrypt hashes. They keep working and are repla
 
 ## Redis
 
-Redis is optional. Without it, sign-in tokens are kept in memory and clients sign in again after a restart. To keep tokens across restarts, set `REDIS_URL` (`redis://` or `rediss://`), or `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD`. A `REDIS_HOST` starting with `tls://` connects over TLS.
+Redis is optional. Without it, sign-in tokens are kept in memory and clients sign in again after a restart. To persist token records across restarts, set `REDIS_URL` (`redis://` or `rediss://`), or `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD`. A `REDIS_HOST` starting with `tls://` connects over TLS.
+
+## Server secret
+
+`SERVER_SECRET` is the secret the server derives its own keys from. It is never used as a key itself. Each use gets a separate 64 or 32 byte key, derived with HKDF-SHA-512 under its own label, so one key reveals nothing about the others. Today it protects two things:
+
+- **Session IP fingerprints.** REST sessions are bound to the IP used at sign in through an HMAC-SHA-512 fingerprint of that IP. The session record never holds the IP itself.
+- **Device-bound session keys.** The MAC key of a device-bound session is stored encrypted with XChaCha20-Poly1305, so a copy of Redis alone does not reveal it.
+
+The setting is optional. If it is empty, the server generates a random secret at startup. This works with or without Redis, but REST sessions end after a restart because the new secret can not check their fingerprints or open their keys. For sessions that survive restarts, set a random value of at least 32 characters and keep it stable. Use the same value on every server instance. Generate a value with `openssl rand -hex 32`. The installers generate one for you. Changing it later signs out every REST session once.
 
 ## Security keys
 

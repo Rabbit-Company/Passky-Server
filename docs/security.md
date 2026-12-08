@@ -2,7 +2,7 @@
 
 How Passky encrypts your vault and shares passwords.
 
-**Applies to Passky Server 10.1 and Passky apps built with PasskyAPI-JS 10.2 or newer.** Last updated December 3, 2026.
+**Applies to Passky Server 10.2 and Passky apps built with PasskyAPI-JS 10.4 or newer.** Last updated December 8, 2026.
 
 ## Summary
 
@@ -40,7 +40,7 @@ The server never stores the authentication hash as it was sent. It hashes it aga
 - **Second factors.** Accounts can add an authenticator app (TOTP), a YubiKey one-time password, or security keys and passkeys (WebAuthn). The first second factor also creates ten one-time backup codes.
 - **Guessing limits.** After 10 wrong second factor codes within an hour, the account refuses further attempts for the rest of that hour. Sign in, account creation and account changes have their own rate limits.
 - **No account discovery.** For a username that does not exist, the server answers with stable key derivation parameters that look like a real account's. It does not reveal who has an account.
-- **Sessions.** A session token is 32 random bytes. The server keeps only its SHA-256 hash. A session ends after 30 minutes without requests and after 12 hours at most, and you can sign out on every device at once.
+- **Sessions.** A session token is 32 random bytes. The server keeps only its SHA-256 hash. New REST sessions also store a per-session HMAC-SHA-512 fingerprint of the sign-in IP, without storing the plain IP. Its key is derived from `SERVER_SECRET` with HKDF-SHA-512 and kept outside the session store. A session ends after 30 minutes without requests and after 12 hours at most. Each account can have up to 32 active REST and legacy sessions. A new sign-in ends the oldest session when the limit is reached. You can review active REST sessions and revoke one or all sessions from Settings. Sessions of updated clients are also bound to a key agreed at sign in with a hybrid post-quantum key exchange, X448 and ML-KEM-1024 (NIST security level 5), so the key stays secret while either of them holds, also against future quantum computers. The key never crosses the network. Every request carries a one-time HMAC-SHA-512 proof made with it, so a token that leaks without the key, for example from a log, a proxy or a copied request, can not be used or even keep the session alive. The server stores the key only encrypted with XChaCha20-Poly1305, under a separate key derived from `SERVER_SECRET`, so a copy of Redis alone does not reveal it. On the device the key is kept with the session, so it does not protect against malware that copies the whole saved session. A revoked session is remembered until it would have ended, so newer clients ask for the master password and second factor again instead of renewing it with the vault keys they hold. A device that was unlocked when it was lost still holds those keys, so change the master password as well.
 
 ## Encrypting the vault
 

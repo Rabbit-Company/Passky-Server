@@ -6,14 +6,17 @@
       "name": "@rabbit-company/passky-server-bun",
       "dependencies": {
         "@rabbit-company/blake2b": "^2.1.0",
+        "@rabbit-company/curve448": "^1.0.0",
+        "@rabbit-company/ml-kem": "^1.0.0",
         "@rabbit-company/openmetrics-client": "^2.0.1",
         "@rabbit-company/password-entropy": "^2.1.0",
         "@rabbit-company/password-generator": "^2.2.0",
         "@rabbit-company/totp": "^1.0.1",
-        "@rabbit-company/web": "^0.21.0",
-        "@rabbit-company/web-middleware": "^0.21.0",
+        "@rabbit-company/web": "^0.22.0",
+        "@rabbit-company/web-middleware": "^0.22.0",
         "@rabbit-company/webauthn": "^1.0.1",
-        "nodemailer": "^10.6.3",
+        "@rabbit-company/xchacha20": "^2.4.0",
+        "nodemailer": "^10.6.5",
       },
       "devDependencies": {
         "@types/bun": "^1.4.5",
@@ -27,7 +30,11 @@
 
     "@rabbit-company/burrowgate-auth": ["@rabbit-company/burrowgate-auth@1.3.0", "", {}, "sha512-9qx0uJOYP1DiGpE4WDj/UO0E8LKZeCWtZ6gkvpcAoEPGUOzB3cGlNZsw9JJJkvbuyIVjznDWJGkm3JkczpbsCg=="],
 
+    "@rabbit-company/curve448": ["@rabbit-company/curve448@1.0.0", "", {}, "sha512-b3+Phwq5G9DPm50op/mqT1wxliS/lmr8iuMpGq9LV4vzJ74gfOMLsXG/FDuH3aUSX1wN9tTEUm0iOJlnLDI/Og=="],
+
     "@rabbit-company/logger": ["@rabbit-company/logger@5.6.1", "", { "peerDependencies": { "typescript": "^5.9.3" } }, "sha512-U/OvLzzkHgTUupgeMsnBHjJVbFfVIt4Nj643rraq/mKpIEmGUVsUGJi1Gin2Tw95vJ8pB/kNYVxtZi9FKO+mIw=="],
+
+    "@rabbit-company/ml-kem": ["@rabbit-company/ml-kem@1.0.0", "", {}, "sha512-RT2iaWhV+bYuo4x+4t8oERDPgSX5Sn+uksusGglLnEH3uqgqBWECOh/Sdb+UnaplBGX1sXZTr3afr9eCXpWEgw=="],
 
     "@rabbit-company/openmetrics-client": ["@rabbit-company/openmetrics-client@2.0.1", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-JJr8reWZwTr5vvq1txc2jEgDkLKJ/QAref8W7C7pP7fdmy1qltpu9Ujrbqariq/pJb3qTj0y89krlYZSgh/YvA=="],
 
@@ -39,11 +46,13 @@
 
     "@rabbit-company/totp": ["@rabbit-company/totp@1.0.1", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-37/cOVcmLXkUI5bhIMoXcZqWxBPsdmvAZNkfZs09K0qqfcS50CtUkqVSOiBfpntpf4Sq4fCvWteBQaLHpKD2EQ=="],
 
-    "@rabbit-company/web": ["@rabbit-company/web@0.21.0", "", {}, "sha512-Arkse4JIXzM4rsBcQf2V2ltpcsW9Eot6ummBTgz5er4jWYOYD89SvexUcZVSX5fI4B4yW82+3OzSkBXWGdED4A=="],
+    "@rabbit-company/web": ["@rabbit-company/web@0.22.0", "", {}, "sha512-MXT90nsHpILqT3vvY45weL4iKz6+kt4EkP9iAG9DmyCdsA6qpyRS+X/yW19YnFn/WcDIQaNWpcN9b0lK1N6qPA=="],
 
-    "@rabbit-company/web-middleware": ["@rabbit-company/web-middleware@0.21.0", "", { "dependencies": { "@rabbit-company/burrowgate-auth": "^1.3.0", "@rabbit-company/logger": "^5.6.1", "@rabbit-company/rate-limiter": "^3.0.1" }, "peerDependencies": { "@rabbit-company/web": "^0.21.0" } }, "sha512-BO8omnj6pW6vAyHomnJeO+MeuJY6lVclKGy9P6QCnzqB49KEe//zfYfAmUv8cHT4qrEhMQcri5ZhfCNJ7W3iOg=="],
+    "@rabbit-company/web-middleware": ["@rabbit-company/web-middleware@0.22.0", "", { "dependencies": { "@rabbit-company/burrowgate-auth": "^1.3.0", "@rabbit-company/logger": "^5.6.1", "@rabbit-company/rate-limiter": "^3.0.1" }, "peerDependencies": { "@rabbit-company/web": "^0.22.0" } }, "sha512-ry+Ymik7xTKAAjvqq/B5UGT6Vh6R67ickq2QSVHZOAu406zCV1W5pcm4zJtTsTrGxVarJIsZidPaYwGVgeOcpQ=="],
 
     "@rabbit-company/webauthn": ["@rabbit-company/webauthn@1.0.1", "", {}, "sha512-HOm8ArlG2QmTH3kz6IGpWrJsu3JbJI3Qvqi9bHLWNtkNX8VskAj35GXH+qGyC1A2bJGQG0tOkUlihrV6Gw+Bgg=="],
+
+    "@rabbit-company/xchacha20": ["@rabbit-company/xchacha20@2.4.0", "", {}, "sha512-CqvLHOt+ocwU6nLPwefJVBfShg5tA4KzQ9lnkCLtUepIMiBMgjPfz4vFUahMHCkRdOTHiFFedUcOZZnbsvorkA=="],
 
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 
@@ -93,7 +102,7 @@
 
     "bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
 
-    "nodemailer": ["nodemailer@10.6.3", "", {}, "sha512-Dv3Q5hYfKOhVzrs6NeJDJm29wurE9pgoVLu7u/o7yvyRQxh1TFTVMPmBtgAZA7SS3SP2nC3RcwMf7vgxlyc21g=="],
+    "nodemailer": ["nodemailer@10.6.5", "", {}, "sha512-1ddDjFAIlMzUZv8U3Sfi8ajJetrJP1GBTDM2b6V6Kz9ootDcuuh/2hH5k59s3W27r6/egwAEU3i8ob9doNiE/g=="],
 
     "typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
 

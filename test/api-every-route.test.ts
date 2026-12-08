@@ -43,7 +43,8 @@ const nastyBodies: unknown[] = [
 
 beforeAll(async () => {
 	fixture = await createFixture({ limiterEnabled: false }, { api: { limiterEnabled: false, webauthn: relyingParty } });
-	api = v1Client(fixture);
+	// Device-bound sessions run every route through the proof check. Plain sessions are covered by the other tests.
+	api = v1Client(fixture, { bindDevices: true });
 	owner = await api.signedInAccount("testuser");
 	intruder = await api.signedInAccount("intruder");
 	ownersItem = (await api.request("POST", "/passwords", { token: owner, body: entry() })).body.id;

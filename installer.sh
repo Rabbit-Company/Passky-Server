@@ -42,6 +42,9 @@ else
 	echo "SERVER_CORES=1" >> .env
 fi
 
+# Keeps sessions valid across restarts. Generated once, keep it when you edit this file.
+echo "SERVER_SECRET=$(od -An -tx1 -N32 /dev/urandom | tr -d ' \n')" >> .env
+
 echo -e "${gray}----------------------------------------------------------------------------------------------------------------------------------${none}"
 echo -e "${brown}       SERVER SETTINGS"
 echo -e "${gray}----------------------------------------------------------------------------------------------------------------------------------${none}"

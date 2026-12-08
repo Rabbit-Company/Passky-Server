@@ -22,7 +22,12 @@ const entryProperties = {
 	favorite: { ...encrypted, default: "" },
 	otp: { ...encrypted, default: "" },
 	kind: { ...encrypted, default: "", description: "Encrypted item type. Empty means a login." },
-	data: { ...encrypted, default: "", maxLength: 140000, description: "Encrypted item content, for example an SSH or PGP key, or an SSO reminder stored as a note." },
+	data: {
+		...encrypted,
+		default: "",
+		maxLength: 140000,
+		description: "Encrypted item content, for example an SSH or PGP key, or an SSO reminder stored as a note.",
+	},
 };
 
 const timeProperties = {
@@ -56,7 +61,8 @@ export const openApiDocument = {
 			session: {
 				type: "http",
 				scheme: "bearer",
-				description: "Token from POST /sessions. Sessions end after 30 minutes without requests and after 12 hours at most.",
+				description:
+					"Token from POST /sessions. New sessions are bound to the sign-in IP. They end after 30 minutes without requests and after 12 hours at most. A session started with a deviceKey also needs a Passky-Proof header with an HMAC-SHA-512 proof on every request, see docs/api.md.",
 			},
 		},
 		schemas: {
@@ -130,7 +136,20 @@ export const openApiDocument = {
 					},
 				},
 			},
-			Session: { type: "object", properties: { token: string, expiresAt: { type: "string", format: "date-time" } } },
+			Session: {
+				type: "object",
+				properties: {
+					token: string,
+					expiresAt: { type: "string", format: "date-time" },
+					deviceBound: { type: "boolean", description: "Present and true when the session is bound to the deviceKey sent at sign in." },
+					serverTime: { type: "integer", description: "Server time in milliseconds, to make proofs against. Only for device-bound sessions." },
+					deviceCiphertext: {
+						type: "string",
+						description:
+							"The server's X448 public key followed by the ML-KEM-1024 ciphertext, base64url. The client derives the session's MAC key from it. Only at sign in.",
+					},
+				},
+			},
 			SecurityKey: {
 				type: "object",
 				properties: { id: string, name: string, transports: { type: "array", items: string }, created: string, lastUsed: nullableString },
@@ -277,6 +296,11 @@ export const openApiDocument = {
 			},
 		},
 		"/sessions": {
+			get: {
+				summary: "Active sessions",
+				security: secured,
+				responses: { 200: ok("Sessions", { type: "object", properties: { sessions: { type: "array", items: { type: "object" } } } }), ...errors("401") },
+			},
 			post: {
 				summary: "Sign in",
 				description:
@@ -290,6 +314,11 @@ export const openApiDocument = {
 						otp: { type: "string", description: "Authenticator app code or YubiKey OTP." },
 						backupCode: string,
 						securityKey: { type: "object", description: "WebAuthn authentication response." },
+						deviceKey: {
+							type: "string",
+							description:
+								"X448 public key followed by an ML-KEM-1024 encapsulation key, base64url. Binds the session to the device: every request must then carry a Passky-Proof header made with the MAC key both sides derive.",
+						},
 					},
 				}),
 				responses: {
@@ -299,7 +328,23 @@ export const openApiDocument = {
 			},
 			delete: { summary: "Sign out on every device", security: secured, responses: { 204: ok("Signed out"), ...errors("401") } },
 		},
-		"/sessions/current": { delete: { summary: "Sign out", security: secured, responses: { 204: ok("Signed out"), ...errors("401") } } },
+		"/sessions/current": {
+			delete: { summary: "Sign out", security: secured, responses: { 204: ok("Signed out"), ...errors("401") } },
+			patch: {
+				summary: "Label this session",
+				security: secured,
+				requestBody: body({ type: "object", required: ["client", "version"], properties: { client: string, version: string } }),
+				responses: { 204: ok("Saved"), ...errors("401", "422") },
+			},
+		},
+		"/sessions/{id}": {
+			delete: {
+				summary: "Revoke one session",
+				security: secured,
+				parameters: idParameter("Session id."),
+				responses: { 204: ok("Revoked"), ...errors("401", "404") },
+			},
+		},
 		"/account": {
 			get: { summary: "The signed in account", security: secured, responses: { 200: ok("Account", ref("Account")), ...errors("401") } },
 			delete: {
@@ -432,8 +477,29 @@ export const openApiDocument = {
 			get: {
 				summary: "Every stored password",
 				security: secured,
+				parameters: [
+					{
+						name: "since",
+						in: "query",
+						required: false,
+						schema: { type: "integer", minimum: 0 },
+						description: "Return only a revision when an indexed vault has not changed.",
+					},
+					{
+						name: "check",
+						in: "query",
+						required: false,
+						schema: { type: "string", enum: ["1"] },
+						description: "With since, return only the revision even when it changed. The client can then load the vault once.",
+					},
+				],
 				responses: {
-					200: ok("Passwords", { type: "object", properties: { passwords: { type: "array", items: ref("Entry") }, index: ref("VaultIndex") } }),
+					200: ok("Passwords or revision", {
+						oneOf: [
+							{ type: "object", properties: { passwords: { type: "array", items: ref("Entry") }, index: ref("VaultIndex") } },
+							{ type: "object", properties: { unchanged: { type: "boolean" }, revision: { type: "integer" } } },
+						],
+					}),
 					...errors("401"),
 				},
 			},

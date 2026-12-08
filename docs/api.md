@@ -22,25 +22,26 @@ Every value stored in the vault is encrypted on the device. The server only ever
 
 The `code` never changes, so clients can react to it. The `message` is written for people.
 
-| Code                                 | Status   | Meaning                                                                     |
-| ------------------------------------ | -------- | --------------------------------------------------------------------------- |
-| `VALIDATION_FAILED`                  | 422      | `details.field` names the invalid field, for example `passwords[3].website` |
-| `INVALID_JSON`                       | 400      | The body is not a JSON object                                               |
-| `UNSUPPORTED_MEDIA_TYPE`             | 415      | The body is not sent as JSON                                                |
-| `UNAUTHORIZED`                       | 401      | The session is missing or has ended                                         |
-| `INVALID_CREDENTIALS`                | 401      | The username or password is wrong                                           |
-| `SECOND_FACTOR_REQUIRED`             | 401      | Repeat the sign in with a second factor                                     |
-| `INVALID_SECOND_FACTOR`              | 401, 422 | The code or security key was not accepted                                   |
-| `INVALID_PASSWORD`                   | 403      | The master password confirmation is wrong                                   |
-| `PASSWORD_LIMIT_REACHED`             | 403      | The account can not store more passwords                                    |
-| `SERVER_FULL`                        | 403      | The server does not accept new accounts                                     |
-| `NOT_FOUND`                          | 404      | The endpoint or resource does not exist                                     |
-| `USERNAME_TAKEN`                     | 409      | Choose another username                                                     |
-| `VAULT_CHANGED`                      | 409      | Another device changed the vault. Load it again and retry                   |
-| `VAULT_INDEX_CHANGED`                | 409      | The vault index moved on. Load the vault again and retry                    |
-| `CLIENT_UPDATE_REQUIRED`             | 409      | The vault has an index, so changes must send one. Update the client         |
-| `RATE_LIMITED`                       | 429      | Wait for the seconds in `Retry-After`                                       |
-| `MAIL_DISABLED`, `WEBAUTHN_DISABLED` | 503      | The feature is turned off on this server                                    |
+| Code                                 | Status   | Meaning                                                                                |
+| ------------------------------------ | -------- | -------------------------------------------------------------------------------------- |
+| `VALIDATION_FAILED`                  | 422      | `details.field` names the invalid field, for example `passwords[3].website`            |
+| `INVALID_JSON`                       | 400      | The body is not a JSON object                                                          |
+| `UNSUPPORTED_MEDIA_TYPE`             | 415      | The body is not sent as JSON                                                           |
+| `UNAUTHORIZED`                       | 401      | The session is missing or has ended. `details.reason` is `REVOKED` when it was revoked |
+| `INVALID_CREDENTIALS`                | 401      | The username or password is wrong                                                      |
+| `SECOND_FACTOR_REQUIRED`             | 401      | Repeat the sign in with a second factor                                                |
+| `INVALID_SECOND_FACTOR`              | 401, 422 | The code or security key was not accepted                                              |
+| `INVALID_PASSWORD`                   | 403      | The master password confirmation is wrong                                              |
+| `PASSWORD_LIMIT_REACHED`             | 403      | The account can not store more passwords                                               |
+| `SERVER_FULL`                        | 403      | The server does not accept new accounts                                                |
+| `NOT_FOUND`                          | 404      | The endpoint or resource does not exist                                                |
+| `USERNAME_TAKEN`                     | 409      | Choose another username                                                                |
+| `VAULT_CHANGED`                      | 409      | Another device changed the vault. Load it again and retry                              |
+| `VAULT_INDEX_CHANGED`                | 409      | The vault index moved on. Load the vault again and retry                               |
+| `CLIENT_UPDATE_REQUIRED`             | 409      | The vault has an index, so changes must send one. Update the client                    |
+| `RATE_LIMITED`                       | 429      | Wait for the seconds in `Retry-After`                                                  |
+| `MAIL_DISABLED`, `WEBAUTHN_DISABLED` | 503      | The feature is turned off on this server                                               |
+| `STORE_UNAVAILABLE`                  | 503      | The server can not reach Redis. Retry after the seconds in `Retry-After`               |
 
 ## Signing in
 
@@ -51,7 +52,39 @@ The `code` never changes, so clients can react to it. The `message` is written f
 
 Every authenticator code and backup code works once, even when two requests arrive together. After 10 wrong second factors in an hour, the account answers `429 RATE_LIMITED` for the rest of that hour, on this API and on the legacy API alike. The password step is not affected.
 
-Sessions end after 30 minutes without requests and after 12 hours at most. `DELETE /sessions/current` signs out, and `DELETE /sessions` signs out on every device.
+Sessions end after 30 minutes without requests and after 12 hours at most. New REST sessions are bound to the IP used at sign in through an HMAC fingerprint. Requests from another IP receive `401 UNAUTHORIZED`. `GET /sessions` lists active REST sessions with their client type, version and activity times. `PATCH /sessions/current` sets the client type and version. `DELETE /sessions/{id}` revokes one session. Until a revoked session would have ended on its own, its token answers `401 UNAUTHORIZED` with `details.reason` set to `REVOKED`. Clients should then ask for a full sign in instead of renewing the session with keys they hold. Expired sessions, sessions used from another IP and sessions that signed out have no reason. `DELETE /sessions/current` signs out this session. `DELETE /sessions` signs out every REST session and legacy token. Older REST sessions created before IP binding remain valid until they expire and may not appear in the list.
+
+### Device-bound sessions
+
+A client can bind its session to a key that never crosses the network. The key exchange is hybrid post-quantum: X448 and ML-KEM-1024 (FIPS 203, NIST security level 5), so the key stays secret while either of them holds.
+
+1. The client creates an X448 key pair and an ML-KEM-1024 key pair and sends `deviceKey` when it signs in: the X448 public key (56 bytes) followed by the ML-KEM-1024 encapsulation key (1,568 bytes), base64url, 2,166 characters.
+2. After the password and second factor are accepted, the server creates its own X448 key pair, computes the X448 shared secret and encapsulates to the ML-KEM-1024 key. The answer has `deviceBound: true`, `serverTime` (the server's clock in milliseconds) and `deviceCiphertext`: the server's X448 public key (56 bytes) followed by the ML-KEM-1024 ciphertext (1,568 bytes), base64url.
+3. Both sides derive a 64 byte MAC key with HKDF-SHA-512. The input key material is the ML-KEM-1024 shared secret followed by the X448 shared secret, the salt is `passky-device-binding-v1`, and the info is the device's X448 public key, the server's X448 public key, the SHA-512 of the encapsulation key and the SHA-512 of the ciphertext. An all-zero X448 shared secret is refused.
+
+Servers without this feature leave `deviceBound` out, and the client must then send no proofs. The server keeps the MAC key only encrypted with XChaCha20-Poly1305, under a key derived from `SERVER_SECRET` with HKDF-SHA-512 and bound to the session. From then on every request of the session needs a `Passky-Proof` header next to the bearer token:
+
+```
+Passky-Proof: v1.<unix seconds>.<nonce>.<mac>
+```
+
+The nonce is 16 random bytes and the MAC is HMAC-SHA-512, both base64url. The MAC covers these lines, joined with `\n`:
+
+```
+passky-proof-v1
+<method, such as GET>
+<path after /api/v1/ with the query, such as passwords?since=4&check=1>
+<unix seconds>
+<nonce>
+<SHA-512 of the token, lowercase hex>
+<SHA-512 of the request body as sent, lowercase hex, of nothing when there is none>
+```
+
+Each proof works once, and its time may differ from the server's by 5 minutes at most. Without a valid proof the server answers `401 UNAUTHORIZED` with `details.reason` set to `PROOF_REQUIRED`, `PROOF_INVALID` or `PROOF_EXPIRED` and `details.serverTime`. A client whose clock is wrong corrects it with that time and tries once more. A request without a valid proof does not keep the session alive. A master password change keeps the new session bound to the same MAC key. `GET /sessions` shows `deviceBound` for every session. Changing `SERVER_SECRET` ends device-bound sessions, like it ends the IP binding.
+
+An account can have 32 active sessions in total across the REST and legacy APIs. A successful sign-in over the limit revokes the oldest indexed session. Sessions issued before this limit was introduced remain valid until they expire and are not included in the count.
+
+For an indexed vault, `GET /passwords?since={revision}&check=1` returns `{ "unchanged": true, "revision": 4 }` when revision 4 is still current, or `{ "unchanged": false, "revision": 5 }` when it changed. This check reads only `users.vault_index_revision`. The client then loads `GET /passwords` to download and verify the encrypted vault. `GET /passwords?since={revision}` without `check=1` returns the full vault when its revision changed. Accounts without a vault index always return the full vault unless `check=1` is used.
 
 ## Passwords
 

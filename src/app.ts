@@ -2,7 +2,6 @@ import { Web, type Context, type Middleware } from "@rabbit-company/web";
 import { bodyLimit } from "@rabbit-company/web-middleware/body-limit";
 import { burrowgateOrigin } from "@rabbit-company/web-middleware/burrowgate";
 import { cors } from "@rabbit-company/web-middleware/cors";
-import { ipExtract } from "@rabbit-company/web-middleware/ip-extract";
 import { createWebLogger, logger } from "@rabbit-company/web-middleware/logger";
 
 import { WebAuthn, type WebAuthnOptions } from "@rabbit-company/webauthn";
@@ -15,6 +14,7 @@ import { Limiter } from "./api/limits.ts";
 import { SecondFactorGuard } from "./second-factor-guard.ts";
 import { SessionStore } from "./api/session-store.ts";
 import { Cache } from "./cache.ts";
+import { clientIpMiddleware, parseReverseProxy, resolveReverseProxy } from "./client-ip.ts";
 import { config } from "./config.ts";
 import type { Database } from "./database.ts";
 import { legacyResponse } from "./errors.ts";
@@ -90,7 +90,8 @@ async function requestFields(request: Request, rawBody: string): Promise<URLSear
 }
 
 function createClientIpMiddleware(burrowgate: BurrowGateOptions): Middleware<AppState> {
-	if (burrowgate.secret) {
+	const mode = resolveReverseProxy(parseReverseProxy(config.proxy.mode), burrowgate.secret !== "");
+	if (mode === "burrowgate") {
 		return burrowgateOrigin<AppState>({
 			secret: burrowgate.secret,
 			skip: (ctx) => unsignedPaths.has(new URL(ctx.req.url).pathname),
@@ -99,14 +100,10 @@ function createClientIpMiddleware(burrowgate: BurrowGateOptions): Middleware<App
 		});
 	}
 
-	if (config.proxy.trustedProxies.length === 0) return ipExtract<AppState>("direct");
-
-	return ipExtract<AppState>({
-		trustProxy: true,
-		trustedProxies: [...config.proxy.trustedProxies],
-		trustedHeaders: ["cf-connecting-ip", "x-real-ip", "x-forwarded-for"],
-		maxProxyChain: 5,
-		logWarnings: false,
+	return clientIpMiddleware<AppState>({
+		mode,
+		trustedProxies: config.proxy.trustedProxies,
+		listed: config.proxy.listed,
 	});
 }
 
@@ -179,14 +176,16 @@ export function createApp(
 	api: Api;
 } {
 	const app = new Web<AppState>();
-	const tokens = new TokenStore();
 	const cache = new Cache();
+	const tokens = new TokenStore(cache);
+	if (config.secret && config.secret.length < 32) throw new Error("SERVER_SECRET must contain at least 32 characters when set.");
+	if ((config.redis.url || Bun.env.REDIS_HOST) && !config.secret) console.warn("SERVER_SECRET is unset. Sessions using Redis will end after a server restart.");
 	const webauthnOptions = options.api?.webauthn === undefined ? configuredWebAuthn() : options.api.webauthn;
 	const api: Api = {
 		database,
 		tokens,
 		cache,
-		sessions: new SessionStore(cache),
+		sessions: new SessionStore(cache, Date.now, config.secret || undefined),
 		limiter: new Limiter(options.api?.limiterEnabled ?? config.limiter.enabled),
 		webauthn: webauthnOptions ? new WebAuthn(webauthnOptions) : null,
 		secondFactors: new SecondFactorGuard(cache),
@@ -206,7 +205,7 @@ export function createApp(
 		cors<AppState>({
 			origin: "*",
 			allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-			allowHeaders: ["Authorization", "Content-Type"],
+			allowHeaders: ["Authorization", "Content-Type", "Passky-Proof"],
 			exposeHeaders: ["Retry-After", "Location"],
 		}),
 	);

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import { clientHash, config, createFixture, encryptedValue, expectError, otherClientHash, otherEncryptedValue, type Fixture } from "./helpers.ts";
-import { entry, kdf, v1Client } from "./support/v1.ts";
+import { DEVICE_KEY_CHARACTERS, toBase64Url } from "../src/api/device-proof.ts";
+import { entry, kdf, proofFor, testDevice, v1Client } from "./support/v1.ts";
 
 let fixture: Fixture;
 let api: ReturnType<typeof v1Client>;
@@ -222,10 +223,26 @@ describe("sessions", () => {
 		api.expectFailure(await api.request("GET", "/account", { token }), 401, "UNAUTHORIZED");
 	});
 
-	test("does not bind sessions to an IP address", async () => {
+	test("binds new sessions to the sign in IP", async () => {
 		const token = await api.signedInAccount();
 
-		expect((await api.request("GET", "/account", { token, ip: "203.0.113.99" })).status).toBe(200);
+		expect((await api.request("GET", "/account", { token })).status).toBe(200);
+		api.expectFailure(await api.request("GET", "/account", { token, ip: "203.0.113.99" }), 401, "UNAUTHORIZED");
+	});
+
+	test("lists and revokes sessions without exposing IP addresses or tokens", async () => {
+		const first = await api.signedInAccount();
+		const second = await api.signIn();
+		expect((await api.request("PATCH", "/sessions/current", { token: second, body: { client: "android", version: "10.2.0" } })).status).toBe(204);
+		const listed = (await api.request("GET", "/sessions", { token: first })).body.sessions;
+		expect(listed).toHaveLength(2);
+		expect(listed.some((session: { client: string; version: string }) => session.client === "android" && session.version === "10.2.0")).toBe(true);
+		expect(JSON.stringify(listed)).not.toContain("198.51.100.7");
+		expect(JSON.stringify(listed)).not.toContain(second);
+		const other = listed.find((session: { current: boolean }) => !session.current);
+		expect((await api.request("DELETE", `/sessions/${other.id}`, { token: first })).status).toBe(204);
+		api.expectFailure(await api.request("GET", "/account", { token: second }), 401, "UNAUTHORIZED");
+		expect((await api.request("GET", "/account", { token: first })).status).toBe(200);
 	});
 
 	test("keeps other sessions when one signs out", async () => {
@@ -247,6 +264,27 @@ describe("sessions", () => {
 		api.expectFailure(await api.request("GET", "/account", { token: first }), 401, "UNAUTHORIZED");
 		api.expectFailure(await api.request("GET", "/account", { token: second }), 401, "UNAUTHORIZED");
 		await expectError(fixture.apiRequest("getPasswords", { username: "testuser", password: legacy }), 25);
+	});
+
+	test("tells a revoked session why it ended, but not one that signed out or changed IP", async () => {
+		const first = await api.signedInAccount();
+		const second = await api.signIn();
+		const reason = async (token: string, ip?: string) => (await api.request("GET", "/account", { token, ...(ip ? { ip } : {}) })).body.error.details?.reason;
+
+		expect(await reason(first, "203.0.113.99")).toBeUndefined();
+		const other = (await api.request("GET", "/sessions", { token: first })).body.sessions.find((session: { current: boolean }) => !session.current);
+		await api.request("DELETE", `/sessions/${other.id}`, { token: first });
+		expect(await reason(second)).toBe("REVOKED");
+
+		await api.request("DELETE", "/sessions/current", { token: first });
+		expect(await reason(first)).toBeUndefined();
+
+		const third = await api.signIn();
+		const fourth = await api.signIn();
+		await api.request("DELETE", "/sessions", { token: third });
+		expect(await reason(third)).toBe("REVOKED");
+		expect(await reason(fourth)).toBe("REVOKED");
+		api.expectFailure(await api.request("GET", "/account", { token: fourth }), 401, "UNAUTHORIZED");
 	});
 
 	test("does not let one account use another account's session", async () => {
@@ -271,7 +309,173 @@ describe("sessions", () => {
 	});
 });
 
+describe("device-bound sessions", () => {
+	async function bound() {
+		await api.register();
+		return api.signInBound();
+	}
+
+	test("agree on a MAC key with X448 and ML-KEM-1024 at sign in", async () => {
+		const { token, device, body } = await bound();
+		expect(body.deviceBound).toBe(true);
+		expect(body.deviceCiphertext).toHaveLength(DEVICE_KEY_CHARACTERS);
+		expect(Math.abs(body.serverTime - Date.now())).toBeLessThan(5_000);
+		expect(device.macKey).toHaveLength(64);
+		expect(JSON.stringify(body)).not.toContain(toBase64Url(device.macKey!));
+
+		expect((await api.request("GET", "/account", { token })).status).toBe(200);
+		const listed = (await api.request("GET", "/sessions", { token })).body.sessions;
+		expect(listed[0].deviceBound).toBe(true);
+	});
+
+	test("refuse the token without a proof", async () => {
+		const { token } = await bound();
+		const error = api.expectFailure(await api.request("GET", "/account", { token, unsigned: true }), 401, "UNAUTHORIZED");
+		expect(error.details.reason).toBe("PROOF_REQUIRED");
+		expect(typeof error.details.serverTime).toBe("number");
+	});
+
+	test("refuse a proof that is replayed, made with another key or for another request", async () => {
+		const { token, device } = await bound();
+		const other = { ...(await testDevice()), macKey: crypto.getRandomValues(new Uint8Array(64)) };
+		const reason = async (proof: string, path = "/account", body?: unknown) =>
+			(
+				await api.request(body === undefined ? "GET" : "POST", path, {
+					token,
+					unsigned: true,
+					headers: { "passky-proof": proof },
+					...(body === undefined ? {} : { body }),
+				})
+			).body.error?.details?.reason;
+
+		const proof = await proofFor(device, token, "GET", "account", "");
+		expect(await reason(proof)).toBeUndefined();
+		expect(await reason(proof)).toBe("PROOF_INVALID");
+
+		expect(await reason(await proofFor(other, token, "GET", "account", ""))).toBe("PROOF_INVALID");
+		expect(await reason(await proofFor(device, token, "GET", "sessions", ""))).toBe("PROOF_INVALID");
+		expect(await reason(await proofFor(device, "x".repeat(43), "GET", "account", ""))).toBe("PROOF_INVALID");
+		expect(
+			await reason(await proofFor(device, token, "POST", "passwords", JSON.stringify(entry())), "/passwords", entry({ website: otherEncryptedValue })),
+		).toBe("PROOF_INVALID");
+		expect(await reason((await proofFor(device, token, "GET", "account", "")).replace(/^v1/, "v2"))).toBe("PROOF_INVALID");
+		expect(await reason("v1.1.2.3")).toBe("PROOF_INVALID");
+	});
+
+	test("tell a client with a wrong clock the server time", async () => {
+		const { token } = await bound();
+		const error = api.expectFailure(await api.request("GET", "/account", { token, signedAt: Date.now() - 10 * 60_000 }), 401, "UNAUTHORIZED");
+		expect(error.details.reason).toBe("PROOF_EXPIRED");
+		expect((await api.request("GET", "/account", { token, signedAt: Date.now() - 2 * 60_000 })).status).toBe(200);
+	});
+
+	test("refuse a device key that is not an X448 and ML-KEM-1024 public key", async () => {
+		await api.register();
+		// All zero bytes make a low-order X448 key, whose shared secret is zero.
+		for (const deviceKey of ["short", "A".repeat(DEVICE_KEY_CHARACTERS), "!".repeat(DEVICE_KEY_CHARACTERS), 5]) {
+			api.expectFailure(await api.request("POST", "/sessions", { body: { username: "testuser", password: clientHash, deviceKey } }), 422, "VALIDATION_FAILED");
+		}
+	});
+
+	test("keep the MAC key encrypted at rest and only for the server secret that sealed it", async () => {
+		const { SessionStore } = await import("../src/api/session-store.ts");
+		const { Cache } = await import("../src/cache.ts");
+		const cache = new Cache();
+		let now = Date.now();
+		const store = new SessionStore(cache, () => now, "a".repeat(64));
+		try {
+			const macKey = crypto.getRandomValues(new Uint8Array(64));
+			const { token } = await store.create("testuser", "203.0.113.1", macKey);
+			const hash = new Bun.CryptoHasher("sha256").update(token).digest("hex");
+			const stored = async () => JSON.parse((await cache.sharedGet(`session-token:${hash}`))!);
+			const record = await stored();
+			expect(typeof record.deviceMac).toBe("string");
+			expect(JSON.stringify(record)).not.toContain(toBase64Url(macKey));
+
+			const refuse = async () => {
+				throw new Error("no proof");
+			};
+			now += 20 * 60_000;
+			await expect(store.verify(token, "203.0.113.1", refuse)).rejects.toThrow("no proof");
+			expect(await store.verify(token, "203.0.113.1")).toBeNull();
+			expect((await stored()).lastSeen).toBe(record.lastSeen);
+
+			let proven: Uint8Array | null = null;
+			const verified = await store.verify(token, "203.0.113.1", async (key) => {
+				proven = key;
+			});
+			expect(proven!).toEqual(macKey);
+			expect(verified?.deviceBound).toBe(true);
+			expect((await stored()).lastSeen).toBe(now);
+
+			const otherSecret = new SessionStore(cache, () => now, "b".repeat(64));
+			expect(await otherSecret.verify(token, "203.0.113.1", async () => undefined)).toBeNull();
+		} finally {
+			cache.close();
+		}
+	});
+});
+
 describe("session lifetime", () => {
+	test("caps REST and legacy sessions together and removes evicted tokens", async () => {
+		const { SessionStore } = await import("../src/api/session-store.ts");
+		const { TokenStore } = await import("../src/tokens.ts");
+		const { Cache, MAX_ACCOUNT_SESSIONS } = await import("../src/cache.ts");
+		const cache = new Cache();
+		const rest = new SessionStore(cache);
+		const legacy = new TokenStore(cache);
+		try {
+			const oldest = await rest.create("testuser", "203.0.113.1");
+			for (let index = 0; index < MAX_ACCOUNT_SESSIONS - 1; index++) await rest.create("testuser", "203.0.113.1");
+			const one = await legacy.issue("testuser", "192.0.2.1");
+			const two = await legacy.issue("testuser", "192.0.2.2");
+			expect(await rest.verify(oldest.token, "203.0.113.1")).toBeNull();
+			expect(await legacy.verify("testuser", "192.0.2.1", one)).toBe(true);
+			expect(await legacy.verify("testuser", "192.0.2.2", two)).toBe(true);
+			expect(await cache.accountSessions("testuser")).toHaveLength(MAX_ACCOUNT_SESSIONS);
+			expect(await cache.sharedKeys("session-token:")).toHaveLength(MAX_ACCOUNT_SESSIONS - 2);
+		} finally {
+			cache.close();
+		}
+	});
+
+	test("keeps the cap under concurrent session creation", async () => {
+		const { SessionStore } = await import("../src/api/session-store.ts");
+		const { Cache, MAX_ACCOUNT_SESSIONS } = await import("../src/cache.ts");
+		const cache = new Cache();
+		const store = new SessionStore(cache);
+		try {
+			await Promise.all(Array.from({ length: MAX_ACCOUNT_SESSIONS * 2 }, () => store.create("testuser", "203.0.113.1")));
+			expect(await store.list("testuser")).toHaveLength(MAX_ACCOUNT_SESSIONS);
+			expect(await cache.sharedKeys("session-token:")).toHaveLength(MAX_ACCOUNT_SESSIONS);
+		} finally {
+			cache.close();
+		}
+	});
+
+	test("stores only a per-session IP fingerprint and shares the secret across instances", async () => {
+		const { SessionStore } = await import("../src/api/session-store.ts");
+		const { Cache } = await import("../src/cache.ts");
+		const cache = new Cache();
+		const secret = "shared-test-secret-0123456789abcdef";
+		const first = new SessionStore(cache, Date.now, secret);
+		const second = new SessionStore(cache, Date.now, secret);
+		try {
+			const one = await first.create("testuser", "203.0.113.10");
+			const two = await first.create("testuser", "203.0.113.10");
+			const records = await Promise.all((await cache.accountSessions("testuser")).map((member) => cache.sharedGet(member.primary)));
+			expect(records).toHaveLength(2);
+			expect(records.every((record) => !record!.includes("203.0.113.10"))).toBe(true);
+			expect(JSON.parse(records[0]!).ipTag).not.toBe(JSON.parse(records[1]!).ipTag);
+			// HMAC-SHA-512, hex.
+			expect(JSON.parse(records[0]!).ipTag).toMatch(/^[0-9a-f]{128}$/);
+			expect(await second.verify(one.token, "203.0.113.10")).not.toBeNull();
+			expect(await second.verify(two.token, "203.0.113.11")).toBeNull();
+		} finally {
+			cache.close();
+		}
+	});
+
 	test("expires after being idle and after twelve hours at most", async () => {
 		const { SessionStore } = await import("../src/api/session-store.ts");
 		const { Cache } = await import("../src/cache.ts");

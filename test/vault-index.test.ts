@@ -35,6 +35,14 @@ describe("vault index", () => {
 		expect((await api.request("GET", "/passwords", { token })).body.index).toEqual({ data: sealed("first"), revision: 1 });
 	});
 
+	test("answers a revision check without reading the full vault", async () => {
+		const token = await indexedAccount();
+		expect((await api.request("GET", "/passwords?since=1&check=1", { token })).body).toEqual({ unchanged: true, revision: 1 });
+		await api.request("POST", "/passwords", { token, body: { ...entry(), index: { data: sealed("two"), revision: 1 } } });
+		expect((await api.request("GET", "/passwords?since=1&check=1", { token })).body).toEqual({ unchanged: false, revision: 2 });
+		expect((await api.request("GET", "/passwords?since=1", { token })).body.passwords).toHaveLength(1);
+	});
+
 	test("moves forward with every change and refuses changes based on an older revision", async () => {
 		const token = await indexedAccount();
 

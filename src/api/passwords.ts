@@ -2,7 +2,7 @@ import type { Context } from "@rabbit-company/web";
 
 import { VaultIndexChangedError, VaultIndexRequiredError } from "../database.ts";
 import type { UserRow } from "../types.ts";
-import { signedIn, type Api } from "./context.ts";
+import { authenticatedSession, signedIn, type Api } from "./context.ts";
 import { confirmPassword } from "./credentials.ts";
 import { entry, entryChanges, importedTimes, items, passwordId, vaultIndex } from "./fields.ts";
 import { ApiError, readBody, respond } from "./http.ts";
@@ -52,8 +52,20 @@ async function owned(api: Api, user: UserRow, ctx: Context) {
 }
 
 export async function listPasswords(ctx: Context, api: Api): Promise<Response> {
-	const { user } = await signedIn(ctx, api);
-	const vault = await api.database.getVault(user.username);
+	const sinceText = new URL(ctx.req.url).searchParams.get("since");
+	let owner: string;
+	if (sinceText !== null) {
+		if (!/^(0|[1-9][0-9]*)$/.test(sinceText) || !Number.isSafeInteger(Number(sinceText)))
+			throw invalid("since", "Revision must be a nonnegative whole number.");
+		const session = await authenticatedSession(ctx, api);
+		owner = session.username;
+		const revision = await api.database.getVaultRevision(session.username);
+		if (revision > 0 && revision === Number(sinceText)) return respond(200, { unchanged: true, revision });
+		if (new URL(ctx.req.url).searchParams.get("check") === "1") return respond(200, { unchanged: false, revision });
+	} else {
+		owner = (await signedIn(ctx, api)).user.username;
+	}
+	const vault = await api.database.getVault(owner);
 
 	return respond(200, { passwords: vault.passwords.map(entryView), index: vault.index });
 }

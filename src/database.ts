@@ -532,6 +532,11 @@ export class Database {
 		return (await this.getVault(owner)).passwords;
 	}
 
+	async getVaultRevision(owner: string): Promise<number> {
+		const [row] = await this.client`SELECT vault_index_revision FROM users WHERE username = ${owner}`;
+		return Number(row?.vault_index_revision ?? 0);
+	}
+
 	/**
 	 * The vault and its index, read together so a change saved at the same moment can not land between the two reads.
 	 * Changes lock the account's row first, and this read waits on that lock.

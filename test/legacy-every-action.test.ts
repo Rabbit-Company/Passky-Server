@@ -67,7 +67,7 @@ describe("every legacy action", () => {
 
 	for (const action of signedActions) {
 		test(`${action} refuses a wrong or missing token`, async () => {
-			for (const password of ["", "x".repeat(64), `${token.slice(0, 63)}0`, clientHash]) {
+			for (const password of ["", "x".repeat(64), `${token.slice(0, 63)}${token.endsWith("0") ? "1" : "0"}`, clientHash]) {
 				const body = await json(
 					await fixture.apiRequest(action, {
 						username: "testuser",

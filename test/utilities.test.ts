@@ -5,8 +5,9 @@ import { join } from "node:path";
 import { generateTOTP, verifyTOTP } from "@rabbit-company/totp";
 
 import { clientHash, encryptedValue, otherClientHash } from "./helpers.ts";
-import { Cache, legacyRedisUrl } from "../src/cache.ts";
-import { parseTrustedProxies, resolveSqliteFile } from "../src/config.ts";
+import { apiFailure } from "../src/api/index.ts";
+import { Cache, legacyRedisUrl, StoreUnavailableError } from "../src/cache.ts";
+import { config, parseTrustedProxies, resolveSqliteFile } from "../src/config.ts";
 import { legacyResponse } from "../src/errors.ts";
 import { routeLabel } from "../src/metrics.ts";
 import {
@@ -189,6 +190,23 @@ describe("cache, date, and response helpers", () => {
 
 		const client = new Bun.RedisClient(legacyRedisUrl("tlsv1.2://eu2-example.upstash.io", 30276, "secret"));
 		client.close();
+	});
+
+	test("answers 503 when the shared session store is down", async () => {
+		const redis = config.redis as { url: string };
+		const url = redis.url;
+		redis.url = "redis://127.0.0.1:1";
+		const cache = new Cache();
+		redis.url = url;
+
+		const error = await cache.sharedGet("session-token:x").catch((caught: unknown) => caught);
+		expect(error).toBeInstanceOf(StoreUnavailableError);
+		const response = apiFailure(error);
+		expect(response.status).toBe(503);
+		expect(response.headers.get("retry-after")).toBe("30");
+		expect(((await response.json()) as { error: { code: string } }).error.code).toBe("STORE_UNAVAILABLE");
+		expect(apiFailure(new Error("bug")).status).toBe(500);
+		cache.close();
 	});
 
 	test("deletes cache entries by prefix without touching similar keys", async () => {
