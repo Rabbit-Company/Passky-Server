@@ -3,7 +3,7 @@ import { join } from "node:path";
 type Tone = "good" | "bad" | "mixed" | "plain";
 type Cell = [text: string, tone: Tone];
 
-const managers = ["Passky", "Bitwarden", "NordPass", "Dashlane", "1Password", "LastPass"];
+const managers = ["Passky", "Bitwarden", "Proton Pass", "NordPass", "Dashlane", "1Password", "LastPass"];
 
 const yes: Cell = ["Yes", "good"];
 const no: Cell = ["No", "bad"];
@@ -16,11 +16,12 @@ const groups: [title: string, rows: Row[]][] = [
 	[
 		"Price",
 		[
-			["Premium price", [price("€2.00/mo"), price("€1.53/mo"), price("€2.99/mo"), price("€3.93/mo"), price("€3.65/mo"), price("€2.90/mo")]],
+			["Premium price", [price("€2.00/mo"), price("€1.53/mo"), price("€2.99/mo"), price("€2.99/mo"), price("€3.93/mo"), price("€3.65/mo"), price("€2.90/mo")]],
 			[
 				"Free plan",
 				[
 					["100 passwords", "mixed"],
+					["Unlimited", "good"],
 					["Unlimited", "good"],
 					["1 active device", "mixed"],
 					["None", "bad"],
@@ -33,23 +34,23 @@ const groups: [title: string, rows: Row[]][] = [
 	[
 		"Openness",
 		[
-			["Open source", [yes, yes, no, ["Partial¹", "mixed"], no, no]],
-			["Self-hosting", [yes, ["Paid features\nneed a license", "mixed"], no, no, no, no]],
+			["Open source", [yes, yes, yes, no, ["Partial¹", "mixed"], no, no]],
+			["Self-hosting", [yes, ["Paid features\nneed a license", "mixed"], no, no, no, no, no]],
 		],
 	],
 	[
 		"Features",
 		[
-			["Linux app", [yes, yes, yes, no, yes, no]],
-			["Passkeys", [yes, yes, yes, yes, yes, yes]],
-			["SSO reminders", [yes, ["Requested¹¹", "mixed"], ["Unverified¹³", "plain"], ["Unverified¹⁴", "plain"], ["Yes¹²", "good"], ["No¹⁵", "bad"]]],
-			["Authenticator codes", [yes, ["Premium", "mixed"], ["Premium", "mixed"], yes, yes, ["No²", "bad"]]],
-			["Security keys for 2FA", [yes, yes, yes, ["No³", "bad"], yes, ["Premium", "mixed"]]],
-			["IP-bound sessions", [["Yes¹⁶", "good"], ["No¹⁷", "bad"], unverified, unverified, unverified, unverified]],
-			["Device-bound sessions", [["Yes¹⁸", "good"], ["No¹⁷", "bad"], unverified, unverified, unverified, unverified]],
-			["SSH agent", [yes, yes, no, no, yes, no]],
-			["Post-quantum SSH keys", [["Yes⁴", "good"], no, no, no, no, no]],
-			["PGP key generation", [["Yes⁵", "good"], no, no, no, no, no]],
+			["Linux app", [yes, yes, yes, yes, no, yes, no]],
+			["Passkeys", [yes, yes, yes, yes, yes, yes, yes]],
+			["SSO reminders", [yes, ["Requested¹¹", "mixed"], unverified, ["Unverified¹³", "plain"], ["Unverified¹⁴", "plain"], ["Yes¹²", "good"], ["No¹⁵", "bad"]]],
+			["Authenticator codes", [yes, ["Premium", "mixed"], ["Premium", "mixed"], ["Premium", "mixed"], yes, yes, ["No²", "bad"]]],
+			["Security keys for 2FA", [yes, yes, yes, yes, ["No³", "bad"], yes, ["Premium", "mixed"]]],
+			["IP-bound sessions", [["Yes¹⁶", "good"], ["No¹⁷", "bad"], ["No²⁴", "bad"], unverified, unverified, unverified, unverified]],
+			["Device-bound sessions", [["Yes¹⁸", "good"], ["No¹⁷", "bad"], unverified, unverified, unverified, unverified, unverified]],
+			["SSH agent", [yes, yes, ["Premium", "mixed"], no, no, yes, no]],
+			["Post-quantum SSH keys", [["Yes⁴", "good"], no, no, no, no, no, no]],
+			["PGP key generation", [["Yes⁵", "good"], no, no, no, no, no, no]],
 		],
 	],
 	[
@@ -60,6 +61,7 @@ const groups: [title: string, rows: Row[]][] = [
 				[
 					["XChaCha20-\nPoly1305", "good"],
 					["AES-256⁶", "mixed"],
+					["AES-256-GCM", "mixed"],
 					["XChaCha20", "good"],
 					["AES-256", "mixed"],
 					["AES-256-GCM", "mixed"],
@@ -71,32 +73,45 @@ const groups: [title: string, rows: Row[]][] = [
 				[
 					["Argon2id", "good"],
 					["PBKDF2 or\nArgon2id", "mixed"],
+					["bcrypt", "mixed"],
 					["Argon2id", "good"],
 					["Argon2d", "good"],
 					["PBKDF2⁷", "mixed"],
 					["PBKDF2", "bad"],
 				],
 			],
-			["Vault tamper detection", [["Yes¹⁹", "good"], ["No²⁰", "bad"], unverified, ["No²⁰", "bad"], unverified, ["No²⁰", "bad"]]],
+			["Vault tamper detection", [["Yes¹⁹", "good"], ["No²⁰", "bad"], unverified, unverified, ["No²⁰", "bad"], unverified, ["No²⁰", "bad"]]],
 		],
 	],
 	[
 		"Sharing",
 		[
-			["Password sharing", [yes, yes, yes, yes, yes, yes]],
-			["Sharing on free plan", [yes, ["1 person", "mixed"], no, no, no, ["One-to-one", "mixed"]]],
+			["Password sharing", [yes, yes, yes, yes, yes, yes, yes]],
+			["Sharing on free plan", [yes, ["1 person", "mixed"], ["2 people²²", "mixed"], no, no, no, ["One-to-one", "mixed"]]],
 			[
 				"Sharing encryption",
 				[
 					["X25519 +\nML-KEM-768⁸", "good"],
 					["RSA-2048", "mixed"],
 					["X25519", "mixed"],
+					["X25519", "mixed"],
 					["RSA-2048", "mixed"],
 					["RSA-2048", "mixed"],
 					["RSA-2048", "mixed"],
 				],
 			],
-			["Contact verification", [["Code or QR", "good"], ["Organizations⁹", "mixed"], ["Premium,\ndesktop only", "mixed"], no, ["Trust log¹⁰", "mixed"], no]],
+			[
+				"Contact verification",
+				[
+					["Code or QR", "good"],
+					["Organizations⁹", "mixed"],
+					["No²³", "bad"],
+					["Premium,\ndesktop only", "mixed"],
+					["No²¹", "bad"],
+					["Trust log¹⁰", "mixed"],
+					["No²¹", "bad"],
+				],
+			],
 		],
 	],
 ];
@@ -110,7 +125,7 @@ const notes = [
 	"¹ Dashlane publishes the source of its mobile apps under a non-commercial licence.",
 	"² LastPass keeps 2FA codes in the vault only on its Teams and Business plans.",
 	"³ Dashlane uses security keys only for passwordless sign-in, not as a second factor.",
-	"⁴ ML-DSA-44 + Ed25519. Bitwarden and 1Password create Ed25519 or RSA SSH keys, the others none.",
+	"⁴ ML-DSA-44 + Ed25519. Bitwarden and 1Password create Ed25519 or RSA SSH keys, Proton Pass only on mobile.",
 	"⁵ Including post-quantum ML-DSA-87 + Ed448 keys (OpenPGP v6, RFC 9580).",
 	"⁶ Bitwarden accounts created from November 2026 use a newer encryption scheme.",
 	"⁷ 1Password adds a random 128-bit Secret Key to the master password.",
@@ -126,7 +141,11 @@ const notes = [
 	"¹⁷ Bitwarden's server validates bearer JWTs without checking the sign-in IP or a device key. Self-hosted servers run this code.",
 	"¹⁸ X448 + ML-KEM-1024 key exchange, then an HMAC-SHA-512 proof on every request. A copied token is refused.",
 	"¹⁹ An encrypted item index lets each device notice a server that hides, adds, changes or rolls back items.",
-	"²⁰ A 2026 ETH Zurich study showed a malicious server could delete or swap items undetected. Later fixes not verified.",
+	"²⁰ A 2026 ETH Zurich study showed a malicious server could change or swap items unnoticed. Dashlane accepts this risk.",
+	"²¹ ETH Zurich study: a malicious server can swap the key used for sharing. Dashlane plans no fix, LastPass plans one.",
+	"²² Proton Pass Free shares whole vaults with up to 2 people, not single items.",
+	"²³ Proton's Key Transparency checks keys only in Proton Mail, as a beta.",
+	"²⁴ A user reported that Proton Pass stays signed in and saves new items after a VPN changes the IP.",
 ];
 
 const themes = {

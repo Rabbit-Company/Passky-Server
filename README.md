@@ -66,47 +66,47 @@ Accounts created with older versions of Passky keep working and can be upgraded 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/comparison-dark.svg">
-  <img src="docs/images/comparison-light.svg" alt="Comparison of Passky with Bitwarden, NordPass, Dashlane, 1Password and LastPass by price, free plan, open source, self-hosting, Linux app, passkeys, SSO provider reminders, authenticator codes, security keys, IP-bound sessions, device-bound sessions, SSH agent, post-quantum SSH keys, PGP key generation, vault encryption, key derivation, vault tamper detection, password sharing, sharing on the free plan, sharing encryption and contact verification">
+  <img src="docs/images/comparison-light.svg" alt="Comparison of Passky with Bitwarden, Proton Pass, NordPass, Dashlane, 1Password and LastPass by price, free plan, open source, self-hosting, Linux app, passkeys, SSO provider reminders, authenticator codes, security keys, IP-bound sessions, device-bound sessions, SSH agent, post-quantum SSH keys, PGP key generation, vault encryption, key derivation, vault tamper detection, password sharing, sharing on the free plan, sharing encryption and contact verification">
 </picture>
 
 <details>
 <summary>Comparison as a table</summary>
 
-| Feature                |        Passky        |          Bitwarden           |       NordPass        |   Dashlane   |  1Password  |   LastPass    |
-| ---------------------- | :------------------: | :--------------------------: | :-------------------: | :----------: | :---------: | :-----------: |
-| **Price**              |                      |                              |                       |              |             |               |
-| Premium price          |       €2.00/mo       |           €1.53/mo           |       €2.99/mo        |   €3.93/mo   |  €3.65/mo   |   €2.90/mo    |
-| Free plan              |    100 passwords     |          Unlimited           |    1 active device    |     None     |    None     | 1 device type |
-| **Openness**           |                      |                              |                       |              |             |               |
-| Open source            |         Yes          |             Yes              |          No           |   Partial¹   |     No      |      No       |
-| Self-hosting           |         Yes          | Paid features need a license |          No           |      No      |     No      |      No       |
-| **Features**           |                      |                              |                       |              |             |               |
-| Linux app              |         Yes          |             Yes              |          Yes          |      No      |     Yes     |      No       |
-| Passkeys               |         Yes          |             Yes              |          Yes          |     Yes      |     Yes     |      Yes      |
-| SSO reminders          |         Yes          |         Requested¹¹          |     Unverified¹³      | Unverified¹⁴ |    Yes¹²    |     No¹⁵      |
-| Authenticator codes    |         Yes          |           Premium            |        Premium        |     Yes      |     Yes     |      No²      |
-| Security keys for 2FA  |         Yes          |             Yes              |          Yes          |     No³      |     Yes     |    Premium    |
-| IP-bound sessions      |        Yes¹⁶         |             No¹⁷             |      Unverified       |  Unverified  | Unverified  |  Unverified   |
-| Device-bound sessions  |        Yes¹⁸         |             No¹⁷             |      Unverified       |  Unverified  | Unverified  |  Unverified   |
-| SSH agent              |         Yes          |             Yes              |          No           |      No      |     Yes     |      No       |
-| Post-quantum SSH keys  |         Yes⁴         |              No              |          No           |      No      |     No      |      No       |
-| PGP key generation     |         Yes⁵         |              No              |          No           |      No      |     No      |      No       |
-| **Encryption**         |                      |                              |                       |              |             |               |
-| Vault encryption       |  XChaCha20-Poly1305  |           AES-256⁶           |       XChaCha20       |   AES-256    | AES-256-GCM |    AES-256    |
-| Key derivation         |       Argon2id       |      PBKDF2 or Argon2id      |       Argon2id        |   Argon2d    |   PBKDF2⁷   |    PBKDF2     |
-| Vault tamper detection |        Yes¹⁹         |             No²⁰             |      Unverified       |     No²⁰     | Unverified  |     No²⁰      |
-| **Sharing**            |                      |                              |                       |              |             |               |
-| Password sharing       |         Yes          |             Yes              |          Yes          |     Yes      |     Yes     |      Yes      |
-| Sharing on free plan   |         Yes          |           1 person           |          No           |      No      |     No      |  One-to-one   |
-| Sharing encryption     | X25519 + ML-KEM-768⁸ |           RSA-2048           |        X25519         |   RSA-2048   |  RSA-2048   |   RSA-2048    |
-| Contact verification   |      Code or QR      |        Organizations⁹        | Premium, desktop only |      No      | Trust log¹⁰ |      No       |
+| Feature                |        Passky        |          Bitwarden           | Proton Pass |       NordPass        |   Dashlane   |  1Password  |   LastPass    |
+| ---------------------- | :------------------: | :--------------------------: | :---------: | :-------------------: | :----------: | :---------: | :-----------: |
+| **Price**              |                      |                              |             |                       |              |             |               |
+| Premium price          |       €2.00/mo       |           €1.53/mo           |  €2.99/mo   |       €2.99/mo        |   €3.93/mo   |  €3.65/mo   |   €2.90/mo    |
+| Free plan              |    100 passwords     |          Unlimited           |  Unlimited  |    1 active device    |     None     |    None     | 1 device type |
+| **Openness**           |                      |                              |             |                       |              |             |               |
+| Open source            |         Yes          |             Yes              |     Yes     |          No           |   Partial¹   |     No      |      No       |
+| Self-hosting           |         Yes          | Paid features need a license |     No      |          No           |      No      |     No      |      No       |
+| **Features**           |                      |                              |             |                       |              |             |               |
+| Linux app              |         Yes          |             Yes              |     Yes     |          Yes          |      No      |     Yes     |      No       |
+| Passkeys               |         Yes          |             Yes              |     Yes     |          Yes          |     Yes      |     Yes     |      Yes      |
+| SSO reminders          |         Yes          |         Requested¹¹          | Unverified  |     Unverified¹³      | Unverified¹⁴ |    Yes¹²    |     No¹⁵      |
+| Authenticator codes    |         Yes          |           Premium            |   Premium   |        Premium        |     Yes      |     Yes     |      No²      |
+| Security keys for 2FA  |         Yes          |             Yes              |     Yes     |          Yes          |     No³      |     Yes     |    Premium    |
+| IP-bound sessions      |        Yes¹⁶         |             No¹⁷             |    No²⁴     |      Unverified       |  Unverified  | Unverified  |  Unverified   |
+| Device-bound sessions  |        Yes¹⁸         |             No¹⁷             | Unverified  |      Unverified       |  Unverified  | Unverified  |  Unverified   |
+| SSH agent              |         Yes          |             Yes              |   Premium   |          No           |      No      |     Yes     |      No       |
+| Post-quantum SSH keys  |         Yes⁴         |              No              |     No      |          No           |      No      |     No      |      No       |
+| PGP key generation     |         Yes⁵         |              No              |     No      |          No           |      No      |     No      |      No       |
+| **Encryption**         |                      |                              |             |                       |              |             |               |
+| Vault encryption       |  XChaCha20-Poly1305  |           AES-256⁶           | AES-256-GCM |       XChaCha20       |   AES-256    | AES-256-GCM |    AES-256    |
+| Key derivation         |       Argon2id       |      PBKDF2 or Argon2id      |   bcrypt    |       Argon2id        |   Argon2d    |   PBKDF2⁷   |    PBKDF2     |
+| Vault tamper detection |        Yes¹⁹         |             No²⁰             | Unverified  |      Unverified       |     No²⁰     | Unverified  |     No²⁰      |
+| **Sharing**            |                      |                              |             |                       |              |             |               |
+| Password sharing       |         Yes          |             Yes              |     Yes     |          Yes          |     Yes      |     Yes     |      Yes      |
+| Sharing on free plan   |         Yes          |           1 person           | 2 people²²  |          No           |      No      |     No      |  One-to-one   |
+| Sharing encryption     | X25519 + ML-KEM-768⁸ |           RSA-2048           |   X25519    |        X25519         |   RSA-2048   |  RSA-2048   |   RSA-2048    |
+| Contact verification   |      Code or QR      |        Organizations⁹        |    No²³     | Premium, desktop only |     No²¹     | Trust log¹⁰ |     No²¹      |
 
 Personal plans, price per month with yearly billing, without first-year discounts, in EUR as listed for EU visitors. Bitwarden bills only in USD, so its $1.65 is converted at the ECB rate of 4 December 2026. Checked December 2026.
 
 1. Dashlane publishes the source of its mobile apps under a non-commercial licence.
 2. LastPass keeps 2FA codes in the vault only on its Teams and Business plans.
 3. Dashlane uses security keys only for passwordless sign-in, not as a second factor.
-4. ML-DSA-44 + Ed25519. Bitwarden and 1Password create Ed25519 or RSA SSH keys, the others none.
+4. ML-DSA-44 + Ed25519. Bitwarden and 1Password create Ed25519 or RSA SSH keys. Proton Pass [creates SSH keys only in its mobile apps](https://proton.me/support/ssh-agent), and its SSH agent needs a paid plan. The others create none.
 5. Including post-quantum ML-DSA-87 + Ed448 keys (OpenPGP v6, RFC 9580).
 6. Bitwarden accounts created from November 2026 use a newer encryption scheme.
 7. 1Password adds a random 128-bit Secret Key to the master password.
@@ -122,9 +122,13 @@ Personal plans, price per month with yearly billing, without first-year discount
 17. Bitwarden's [vault sync endpoint](https://github.com/bitwarden/server/blob/main/src/Api/Vault/Controllers/SyncController.cs) uses its application authorization policy. Its [bearer-token validation](https://github.com/bitwarden/server/blob/main/src/SharedWeb/Utilities/ServiceCollectionExtensions.cs) does not compare the request IP with the sign-in IP, and accepts the token without a proof from a device key. Self-hosted Bitwarden servers run this code.
 18. Updated Passky apps agree on a session key with a hybrid post-quantum key exchange (X448 + ML-KEM-1024, NIST level 5) and prove every request with HMAC-SHA-512, so a copied token is refused, also from the same IP. The key never crosses the network. It is stored with the session on the device, so malware that copies the whole saved session is not stopped.
 19. Passky keeps an encrypted index of every item on the server, and each device remembers the newest revision it saw, so a server that hides, adds, changes or rolls back items is noticed.
-20. The ETH Zurich and USI study [Zero Knowledge (About) Encryption](https://eprint.iacr.org/2026/058) (USENIX Security 2026) showed that a malicious server could delete or swap vault items without the client noticing. Later fixes were not verified to change this.
+20. The ETH Zurich and USI study [Zero Knowledge (About) Encryption](https://eprint.iacr.org/2026/058) (USENIX Security 2026) showed that a malicious server could change or swap vault items without the client noticing, in Bitwarden (BW04, BW05), LastPass (LP05, LP06) and Dashlane (DL01). Dashlane [accepts this trade-off](https://www.dashlane.com/blog/zero-knowledge-malicious-server). Bitwarden and [LastPass](https://blog.lastpass.com/posts/details-on-hardening-in-response-to-eth-zurich-reported-security-issues) plan changes, which were not verified to have shipped.
+21. In the same study, a malicious server could replace the key a shared item is encrypted for (LP07, DL02). Dashlane plans no fix and is evaluating key transparency. LastPass plans to stop recipient keys from being substituted.
+22. [Proton Pass Free](https://proton.me/pass/pricing) shares whole vaults with up to 2 people. Sharing single items needs a paid plan.
+23. Proton's [Key Transparency](https://proton.me/support/key-transparency) checks keys only in Proton Mail, as a beta.
+24. A Proton Pass user reported that the app keeps them signed in when they turn on a VPN, and that they can still save new passwords, so the server accepts the session from a different IP.
 
-Unverified means public evidence did not establish current support or absence. Browser autofill is available in all six managers, so it is not shown as a difference.
+Unverified means public evidence did not establish current support or absence. Browser autofill is available in all seven managers, so it is not shown as a difference.
 
 The table is generated together with the images by `bun scripts/comparison.ts`.
 
