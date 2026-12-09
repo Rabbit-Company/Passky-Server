@@ -46,7 +46,7 @@ const groups: [title: string, rows: Row[]][] = [
 			["SSO reminders", [yes, ["Requested¹¹", "mixed"], unverified, ["Unverified¹³", "plain"], ["Unverified¹⁴", "plain"], ["Yes¹²", "good"], ["No¹⁵", "bad"]]],
 			["Authenticator codes", [yes, ["Premium", "mixed"], ["Premium", "mixed"], ["Premium", "mixed"], yes, yes, ["No²", "bad"]]],
 			["Security keys for 2FA", [yes, yes, yes, yes, ["No³", "bad"], yes, ["Premium", "mixed"]]],
-			["IP-bound sessions", [["Yes¹⁶", "good"], ["No¹⁷", "bad"], ["No²⁴", "bad"], unverified, unverified, unverified, unverified]],
+			["IP-bound sessions", [["Yes¹⁶", "good"], ["No¹⁷", "bad"], ["No²⁴", "bad"], unverified, unverified, ["No²⁵", "bad"], unverified]],
 			["Device-bound sessions", [["Yes¹⁸", "good"], ["No¹⁷", "bad"], unverified, unverified, unverified, unverified, unverified]],
 			["SSH agent", [yes, yes, ["Premium", "mixed"], no, no, yes, no]],
 			["Post-quantum SSH keys", [["Yes⁴", "good"], no, no, no, no, no, no]],
@@ -146,6 +146,7 @@ const notes = [
 	"²² Proton Pass Free shares whole vaults with up to 2 people, not single items.",
 	"²³ Proton's Key Transparency checks keys only in Proton Mail, as a beta.",
 	"²⁴ A user reported that Proton Pass stays signed in and saves new items after a VPN changes the IP.",
+	"²⁵ A user reported that 1Password does not ask to sign in again when they connect to or leave a VPN.",
 ];
 
 const themes = {

@@ -86,7 +86,7 @@ Accounts created with older versions of Passky keep working and can be upgraded 
 | SSO reminders          |         Yes          |         Requested¹¹          | Unverified  |     Unverified¹³      | Unverified¹⁴ |    Yes¹²    |     No¹⁵      |
 | Authenticator codes    |         Yes          |           Premium            |   Premium   |        Premium        |     Yes      |     Yes     |      No²      |
 | Security keys for 2FA  |         Yes          |             Yes              |     Yes     |          Yes          |     No³      |     Yes     |    Premium    |
-| IP-bound sessions      |        Yes¹⁶         |             No¹⁷             |    No²⁴     |      Unverified       |  Unverified  | Unverified  |  Unverified   |
+| IP-bound sessions      |        Yes¹⁶         |             No¹⁷             |    No²⁴     |      Unverified       |  Unverified  |    No²⁵     |  Unverified   |
 | Device-bound sessions  |        Yes¹⁸         |             No¹⁷             | Unverified  |      Unverified       |  Unverified  | Unverified  |  Unverified   |
 | SSH agent              |         Yes          |             Yes              |   Premium   |          No           |      No      |     Yes     |      No       |
 | Post-quantum SSH keys  |         Yes⁴         |              No              |     No      |          No           |      No      |     No      |      No       |
@@ -127,6 +127,7 @@ Personal plans, price per month with yearly billing, without first-year discount
 22. [Proton Pass Free](https://proton.me/pass/pricing) shares whole vaults with up to 2 people. Sharing single items needs a paid plan.
 23. Proton's [Key Transparency](https://proton.me/support/key-transparency) checks keys only in Proton Mail, as a beta.
 24. A Proton Pass user reported that the app keeps them signed in when they turn on a VPN, and that they can still save new passwords, so the server accepts the session from a different IP.
+25. A 1Password user reported that it never asks them to sign in again when they connect to or disconnect from their VPN, so the session keeps working from a different IP.
 
 Unverified means public evidence did not establish current support or absence. Browser autofill is available in all seven managers, so it is not shown as a difference.
 
