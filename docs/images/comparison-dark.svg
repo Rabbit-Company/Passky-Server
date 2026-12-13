@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1318" height="2822" viewBox="0 0 1318 2822" role="img" aria-labelledby="title description" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1318" height="2844" viewBox="0 0 1318 2844" role="img" aria-labelledby="title description" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
 <title id="title">Passky compared with other password managers</title>
-<desc id="description">Premium price: Passky €2.00/mo, Bitwarden €1.53/mo, Proton Pass €2.99/mo, NordPass €2.99/mo, Dashlane €3.93/mo, 1Password €3.65/mo, LastPass €2.90/mo. Free plan: Passky 100 passwords, Bitwarden Unlimited, Proton Pass Unlimited, NordPass Yes, Dashlane No, 1Password No, LastPass 1 device type. Company based in: Passky Slovenia (EU), Bitwarden USA, Proton Pass Switzerland, NordPass Lithuania (EU), Dashlane USA and France, 1Password Canada, LastPass USA. Data stored in Europe: Passky Yes, Bitwarden Yes, Proton Pass Yes, NordPass Business plans, Dashlane Yes, 1Password Yes, LastPass Business plans. Open source: Passky Yes, Bitwarden Yes, Proton Pass Yes, NordPass Not found, Dashlane Partial, 1Password Not found, LastPass Not found. Self-hosting: Passky Yes, Bitwarden Paid features need a license, Proton Pass Not found, NordPass Not found, Dashlane Not found, 1Password Not found, LastPass Not found. Linux app: Passky Yes, Bitwarden Yes, Proton Pass Yes, NordPass Yes, Dashlane Not found, 1Password Yes, LastPass Not found. Passkeys: Passky Yes, Bitwarden Yes, Proton Pass Yes, NordPass Yes, Dashlane Yes, 1Password Yes, LastPass Yes. SSO reminders: Passky Yes, Bitwarden Requested, Proton Pass Unverified, NordPass Unverified, Dashlane Unverified, 1Password Yes, LastPass No. Authenticator codes: Passky Yes, Bitwarden Premium, Proton Pass Premium, NordPass Premium, Dashlane Yes, 1Password Yes, LastPass Business plans. Password health: Passky Yes, Bitwarden Premium, Proton Pass Yes, NordPass Premium, Dashlane Yes, 1Password Yes, LastPass Premium. Custom fields: Passky Yes, Bitwarden Yes, Proton Pass Premium, NordPass Yes, Dashlane Unverified, 1Password Yes, LastPass Yes. Security keys for 2FA: Passky Yes, Bitwarden Yes, Proton Pass Yes, NordPass Yes, Dashlane See note, 1Password Yes, LastPass Premium. IP-bound sessions: Passky Yes, Bitwarden No, Proton Pass Unverified, NordPass Unverified, Dashlane Unverified, 1Password Unverified, LastPass Unverified. Device-bound sessions: Passky Yes, Bitwarden No, Proton Pass Unverified, NordPass Unverified, Dashlane Unverified, 1Password Unverified, LastPass Unverified. SSH agent: Passky Yes, Bitwarden Yes, Proton Pass Premium, NordPass Not found, Dashlane Not found, 1Password Yes, LastPass Not found. Post-quantum SSH keys: Passky Yes, Bitwarden No, Proton Pass Not found, NordPass Not found, Dashlane Not found, 1Password No, LastPass Not found. PGP key generation: Passky Yes, Bitwarden Not found, Proton Pass Not found, NordPass Not found, Dashlane Not found, 1Password Not found, LastPass Not found. Vault encryption: Passky XChaCha20-Poly1305, Bitwarden AES-256, Proton Pass AES-256-GCM, NordPass XChaCha20, Dashlane AES-256, 1Password AES-256-GCM, LastPass AES-256. Key derivation: Passky Argon2id, Bitwarden PBKDF2 or Argon2id, Proton Pass bcrypt, NordPass Argon2id, Dashlane Argon2d, 1Password PBKDF2, LastPass PBKDF2. Vault tamper detection: Passky Yes, Bitwarden See note, Proton Pass Unverified, NordPass Unverified, Dashlane See note, 1Password Unverified, LastPass See note. Password sharing: Passky Yes, Bitwarden Yes, Proton Pass Yes, NordPass Yes, Dashlane Yes, 1Password Yes, LastPass Yes. Sharing on free plan: Passky Yes, Bitwarden 1 person, Proton Pass 2 people, NordPass No, Dashlane No free plan, 1Password No free plan, LastPass One-to-one. Sharing encryption: Passky X25519 + ML-KEM-768, Bitwarden RSA-2048, Proton Pass Curve25519, NordPass X25519, Dashlane RSA-2048, 1Password RSA-2048, LastPass RSA-2048. Contact verification: Passky Code or QR, Bitwarden Organizations, Proton Pass Unverified, NordPass Unverified, Dashlane See note, 1Password Unverified, LastPass See note.</desc>
+<desc id="description">Premium price: Passky €2.00/mo, Bitwarden €1.53/mo, Proton Pass €2.99/mo, NordPass €2.99/mo, Dashlane €3.93/mo, 1Password €3.65/mo, LastPass €2.90/mo. Free plan: Passky 100 passwords, Bitwarden Unlimited, Proton Pass Unlimited, NordPass Yes, Dashlane No, 1Password No, LastPass 1 device type. Company based in: Passky Slovenia (EU), Bitwarden USA, Proton Pass Switzerland, NordPass Lithuania (EU), Dashlane USA and France, 1Password Canada, LastPass USA. Data stored in Europe: Passky Yes, Bitwarden Yes, Proton Pass Yes, NordPass Business plans, Dashlane Yes, 1Password Yes, LastPass Business plans. Open source: Passky Yes, Bitwarden Yes, Proton Pass Yes, NordPass Not found, Dashlane Partial, 1Password Not found, LastPass Not found. Self-hosting: Passky Yes, Bitwarden Paid features need a license, Proton Pass Not found, NordPass Not found, Dashlane Not found, 1Password Not found, LastPass Not found. Linux app: Passky Yes, Bitwarden Yes, Proton Pass Yes, NordPass Yes, Dashlane Not found, 1Password Yes, LastPass Not found. Passkeys: Passky Yes, Bitwarden Yes, Proton Pass Yes, NordPass Yes, Dashlane Yes, 1Password Yes, LastPass Yes. SSO reminders: Passky Yes, Bitwarden Requested, Proton Pass Unverified, NordPass Unverified, Dashlane Unverified, 1Password Yes, LastPass No. Authenticator codes: Passky Yes, Bitwarden Premium, Proton Pass Premium, NordPass Premium, Dashlane Yes, 1Password Yes, LastPass Business plans. Password health: Passky Yes, Bitwarden Premium, Proton Pass Yes, NordPass Premium, Dashlane Yes, 1Password Yes, LastPass Premium. Custom fields: Passky Yes, Bitwarden Yes, Proton Pass Premium, NordPass Yes, Dashlane Unverified, 1Password Yes, LastPass Yes. Security keys for 2FA: Passky Yes, Bitwarden Yes, Proton Pass Yes, NordPass Yes, Dashlane See note, 1Password Yes, LastPass Premium. IP-bound sessions: Passky Yes, Bitwarden No, Proton Pass Unverified, NordPass Unverified, Dashlane Unverified, 1Password Unverified, LastPass Unverified. Device-bound sessions: Passky Yes, Bitwarden No, Proton Pass Unverified, NordPass Unverified, Dashlane Unverified, 1Password Unverified, LastPass Unverified. SSH agent: Passky Yes, Bitwarden Yes, Proton Pass Premium, NordPass Not found, Dashlane Not found, 1Password Yes, LastPass No. Post-quantum SSH keys: Passky Yes, Bitwarden No, Proton Pass Not found, NordPass Not found, Dashlane Not found, 1Password No, LastPass Not found. PGP key generation: Passky Yes, Bitwarden Not found, Proton Pass Not found, NordPass Not found, Dashlane Not found, 1Password Not found, LastPass Not found. Vault encryption: Passky XChaCha20-Poly1305, Bitwarden AES-256, Proton Pass AES-256-GCM, NordPass XChaCha20, Dashlane AES-256, 1Password AES-256-GCM, LastPass AES-256. Key derivation: Passky Argon2id, Bitwarden PBKDF2 or Argon2id, Proton Pass bcrypt, NordPass Argon2id, Dashlane Argon2d, 1Password PBKDF2, LastPass PBKDF2. Vault tamper detection: Passky Yes, Bitwarden See note, Proton Pass Unverified, NordPass Unverified, Dashlane See note, 1Password Unverified, LastPass See note. Password sharing: Passky Yes, Bitwarden Yes, Proton Pass Yes, NordPass Yes, Dashlane Yes, 1Password Yes, LastPass Yes. Sharing on free plan: Passky Yes, Bitwarden 1 person, Proton Pass 2 people, NordPass No, Dashlane No free plan, 1Password No free plan, LastPass One-to-one. Sharing encryption: Passky X25519 + ML-KEM-768, Bitwarden RSA-2048, Proton Pass Curve25519, NordPass X25519, Dashlane RSA-2048, 1Password RSA-2048, LastPass RSA-2048. Contact verification: Passky Code or QR, Bitwarden Organizations, Proton Pass Unverified, NordPass Unverified, Dashlane See note, 1Password Unverified, LastPass See note.</desc>
 <rect x="10" y="10" width="1298" height="1514" rx="12" fill="#0d1117" stroke="#30363d"/>
 <path d="M22 10H1296a12 12 0 0 1 12 12V70H10V22a12 12 0 0 1 12-12Z" fill="#151b23"/>
 <rect x="272" y="10" width="148" height="1514" fill="#0f2847"/>
@@ -166,19 +166,19 @@
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="790" y="987">Not found</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="938" y="987">Not found</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#3fb950"><tspan x="1086" y="987">Yes</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="1234" y="987">Not found</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#f85149"><tspan x="1234" y="987">No³³</tspan></text>
 <line x1="10" y1="1006" x2="1308" y2="1006" stroke="#30363d"/>
 <text x="28" y="1037" font-size="17" font-weight="600" fill="#e6edf3">Post-quantum SSH keys</text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#3fb950"><tspan x="346" y="1037">Yes³³</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#f85149"><tspan x="494" y="1037">No³⁴</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#3fb950"><tspan x="346" y="1037">Yes³⁴</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#f85149"><tspan x="494" y="1037">No³⁵</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="642" y="1037">Not found</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="790" y="1037">Not found</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="938" y="1037">Not found</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#f85149"><tspan x="1086" y="1037">No³⁵</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#f85149"><tspan x="1086" y="1037">No³⁶</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="1234" y="1037">Not found</tspan></text>
 <line x1="10" y1="1056" x2="1308" y2="1056" stroke="#30363d"/>
 <text x="28" y="1087" font-size="17" font-weight="600" fill="#e6edf3">PGP key generation</text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#3fb950"><tspan x="346" y="1087">Yes³⁶</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#3fb950"><tspan x="346" y="1087">Yes³⁷</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="494" y="1087">Not found</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="642" y="1087">Not found</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="790" y="1087">Not found</tspan></text>
@@ -190,8 +190,8 @@
 <text x="28" y="1128" font-size="13" font-weight="700" letter-spacing="1.2" fill="#9198a1">ENCRYPTION</text>
 <line x1="10" y1="1140" x2="1308" y2="1140" stroke="#30363d"/>
 <text x="28" y="1171" font-size="17" font-weight="600" fill="#e6edf3">Vault encryption</text>
-<text text-anchor="middle" font-size="15" font-weight="600" fill="#3fb950"><tspan x="346" y="1162.5">XChaCha20-</tspan><tspan x="346" y="1179.5">Poly1305³⁷</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="494" y="1171">AES-256³⁸</tspan></text>
+<text text-anchor="middle" font-size="15" font-weight="600" fill="#3fb950"><tspan x="346" y="1162.5">XChaCha20-</tspan><tspan x="346" y="1179.5">Poly1305³⁸</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="494" y="1171">AES-256³⁹</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="642" y="1171">AES-256-GCM</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#3fb950"><tspan x="790" y="1171">XChaCha20</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="938" y="1171">AES-256</tspan></text>
@@ -199,22 +199,22 @@
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="1234" y="1171">AES-256</tspan></text>
 <line x1="10" y1="1190" x2="1308" y2="1190" stroke="#30363d"/>
 <text x="28" y="1221" font-size="17" font-weight="600" fill="#e6edf3">Key derivation</text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#3fb950"><tspan x="346" y="1221">Argon2id³⁹</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#3fb950"><tspan x="346" y="1221">Argon2id⁴⁰</tspan></text>
 <text text-anchor="middle" font-size="15" font-weight="600" fill="#d29922"><tspan x="494" y="1212.5">PBKDF2 or</tspan><tspan x="494" y="1229.5">Argon2id</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="642" y="1221">bcrypt</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#3fb950"><tspan x="790" y="1221">Argon2id</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#3fb950"><tspan x="938" y="1221">Argon2d</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="1086" y="1221">PBKDF2⁴⁰</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="1086" y="1221">PBKDF2⁴¹</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="1234" y="1221">PBKDF2</tspan></text>
 <line x1="10" y1="1240" x2="1308" y2="1240" stroke="#30363d"/>
 <text x="28" y="1271" font-size="17" font-weight="600" fill="#e6edf3">Vault tamper detection</text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#3fb950"><tspan x="346" y="1271">Yes⁴¹</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="494" y="1271">See note⁴²</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#3fb950"><tspan x="346" y="1271">Yes⁴²</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="494" y="1271">See note⁴³</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="642" y="1271">Unverified</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="790" y="1271">Unverified</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="938" y="1271">See note⁴²</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="938" y="1271">See note⁴³</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="1086" y="1271">Unverified</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="1234" y="1271">See note⁴²</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="1234" y="1271">See note⁴³</tspan></text>
 <rect x="10" y="1290" width="1298" height="34" fill="#151b23"/>
 <line x1="10" y1="1290" x2="1308" y2="1290" stroke="#30363d"/>
 <text x="28" y="1312" font-size="13" font-weight="700" letter-spacing="1.2" fill="#9198a1">SHARING</text>
@@ -230,15 +230,15 @@
 <line x1="10" y1="1374" x2="1308" y2="1374" stroke="#30363d"/>
 <text x="28" y="1405" font-size="17" font-weight="600" fill="#e6edf3">Sharing on free plan</text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#3fb950"><tspan x="346" y="1405">Yes</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="494" y="1405">1 person⁴³</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="642" y="1405">2 people⁴⁴</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#f85149"><tspan x="790" y="1405">No⁴⁵</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="494" y="1405">1 person⁴⁴</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="642" y="1405">2 people⁴⁵</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#f85149"><tspan x="790" y="1405">No⁴⁶</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="938" y="1405">No free plan</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="1086" y="1405">No free plan</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="1234" y="1405">One-to-one</tspan></text>
 <line x1="10" y1="1424" x2="1308" y2="1424" stroke="#30363d"/>
 <text x="28" y="1455" font-size="17" font-weight="600" fill="#e6edf3">Sharing encryption</text>
-<text text-anchor="middle" font-size="15" font-weight="600" fill="#3fb950"><tspan x="346" y="1446.5">X25519 +</tspan><tspan x="346" y="1463.5">ML-KEM-768⁴⁶</tspan></text>
+<text text-anchor="middle" font-size="15" font-weight="600" fill="#3fb950"><tspan x="346" y="1446.5">X25519 +</tspan><tspan x="346" y="1463.5">ML-KEM-768⁴⁷</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="494" y="1455">RSA-2048</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="642" y="1455">Curve25519</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="790" y="1455">X25519</tspan></text>
@@ -248,12 +248,12 @@
 <line x1="10" y1="1474" x2="1308" y2="1474" stroke="#30363d"/>
 <text x="28" y="1505" font-size="17" font-weight="600" fill="#e6edf3">Contact verification</text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#3fb950"><tspan x="346" y="1505">Code or QR</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="494" y="1505">Organizations⁴⁷</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="642" y="1505">Unverified⁴⁸</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#d29922"><tspan x="494" y="1505">Organizations⁴⁸</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="642" y="1505">Unverified⁴⁹</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="790" y="1505">Unverified</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="938" y="1505">See note⁴²</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="938" y="1505">See note⁴³</tspan></text>
 <text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="1086" y="1505">Unverified</tspan></text>
-<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="1234" y="1505">See note⁴²</tspan></text>
+<text text-anchor="middle" font-size="17" font-weight="600" fill="#e6edf3"><tspan x="1234" y="1505">See note⁴³</tspan></text>
 <rect x="272" y="10" width="148" height="60" fill="none" stroke="#1f6feb" stroke-width="2"/>
 <rect x="272" y="104" width="148" height="100" fill="none" stroke="#1f6feb" stroke-width="2"/>
 <rect x="272" y="238" width="148" height="100" fill="none" stroke="#1f6feb" stroke-width="2"/>
@@ -299,24 +299,25 @@
 <text xml:space="preserve" x="14" y="2320" font-size="14" fill="#9198a1">31. Passky apps agree on a session key with X448 + ML-KEM-1024 and prove every request with HMAC-SHA-512, so a copied token is refused. Malware that copies the whole saved session from</text>
 <text xml:space="preserve" x="14" y="2342" font-size="14" fill="#9198a1">    a device is not stopped.</text>
 <text xml:space="preserve" x="14" y="2364" font-size="14" fill="#9198a1">32. Proton Pass includes its SSH agent in the paid plans.</text>
-<text xml:space="preserve" x="14" y="2386" font-size="14" fill="#9198a1">33. ML-DSA-44 + Ed25519.</text>
-<text xml:space="preserve" x="14" y="2408" font-size="14" fill="#9198a1">34. Bitwarden supports Ed25519 and RSA keys.</text>
-<text xml:space="preserve" x="14" y="2430" font-size="14" fill="#9198a1">35. 1Password supports Ed25519 and RSA keys.</text>
-<text xml:space="preserve" x="14" y="2452" font-size="14" fill="#9198a1">36. Including post-quantum ML-DSA-87 + Ed448 keys (OpenPGP v6, RFC 9580).</text>
-<text xml:space="preserve" x="14" y="2474" font-size="14" fill="#9198a1">37. XChaCha20-Poly1305 can encrypt a practically unlimited number of messages with random nonces and needs no special hardware to resist timing attacks, according to the libsodium</text>
-<text xml:space="preserve" x="14" y="2496" font-size="14" fill="#9198a1">    documentation. AES-256 is a secure standard too, and yellow only means that it does not have both of these properties.</text>
-<text xml:space="preserve" x="14" y="2518" font-size="14" fill="#9198a1">38. Bitwarden accounts created from November 2026 use a newer encryption scheme.</text>
-<text xml:space="preserve" x="14" y="2540" font-size="14" fill="#9198a1">39. Green marks Argon2, a memory-hard function that makes guessing passwords on special hardware more expensive. OWASP recommends Argon2id first, and accepts bcrypt and PBKDF2 with</text>
-<text xml:space="preserve" x="14" y="2562" font-size="14" fill="#9198a1">    strong settings.</text>
-<text xml:space="preserve" x="14" y="2584" font-size="14" fill="#9198a1">40. 1Password adds a random 128-bit Secret Key to the master password.</text>
-<text xml:space="preserve" x="14" y="2606" font-size="14" fill="#9198a1">41. Passky keeps an encrypted index of every item on the server, and each device remembers the newest revision it saw, so a server that hides, adds, changes or rolls back items is</text>
-<text xml:space="preserve" x="14" y="2628" font-size="14" fill="#9198a1">    noticed.</text>
-<text xml:space="preserve" x="14" y="2650" font-size="14" fill="#9198a1">42. A 2026 study by ETH Zurich and USI examined how Bitwarden, Dashlane and LastPass behave with a malicious server. The companies have responded, and Bitwarden says it addressed all</text>
-<text xml:space="preserve" x="14" y="2672" font-size="14" fill="#9198a1">    reported issues, so please read the current statements of Bitwarden, Dashlane and LastPass.</text>
-<text xml:space="preserve" x="14" y="2694" font-size="14" fill="#9198a1">43. Bitwarden's free organization has two members, you and one other person.</text>
-<text xml:space="preserve" x="14" y="2716" font-size="14" fill="#9198a1">44. Proton Pass Free shares vaults with up to 2 people.</text>
-<text xml:space="preserve" x="14" y="2738" font-size="14" fill="#9198a1">45. NordPass offers sharing of items to Premium and Business users.</text>
-<text xml:space="preserve" x="14" y="2760" font-size="14" fill="#9198a1">46. Green marks protection against future quantum computers, which ML-KEM is made for. RSA-2048 and X25519 are secure against the computers of today.</text>
-<text xml:space="preserve" x="14" y="2782" font-size="14" fill="#9198a1">47. Bitwarden shows fingerprint phrases that can be compared when people are added to an organization.</text>
-<text xml:space="preserve" x="14" y="2804" font-size="14" fill="#9198a1">48. Proton describes automatic key checks in its Key Transparency paper. We could not confirm how Proton Pass uses them today.</text>
+<text xml:space="preserve" x="14" y="2386" font-size="14" fill="#9198a1">33. LastPass describes storing SSH keys in Secure Notes, while an independent comparison lists no SSH agent. Storing a key in a note does not make it available to SSH clients.</text>
+<text xml:space="preserve" x="14" y="2408" font-size="14" fill="#9198a1">34. ML-DSA-44 + Ed25519.</text>
+<text xml:space="preserve" x="14" y="2430" font-size="14" fill="#9198a1">35. Bitwarden supports Ed25519 and RSA keys.</text>
+<text xml:space="preserve" x="14" y="2452" font-size="14" fill="#9198a1">36. 1Password supports Ed25519 and RSA keys.</text>
+<text xml:space="preserve" x="14" y="2474" font-size="14" fill="#9198a1">37. Including post-quantum ML-DSA-87 + Ed448 keys (OpenPGP v6, RFC 9580).</text>
+<text xml:space="preserve" x="14" y="2496" font-size="14" fill="#9198a1">38. XChaCha20-Poly1305 can encrypt a practically unlimited number of messages with random nonces and needs no special hardware to resist timing attacks, according to the libsodium</text>
+<text xml:space="preserve" x="14" y="2518" font-size="14" fill="#9198a1">    documentation. AES-256 is a secure standard too, and yellow only means that it does not have both of these properties.</text>
+<text xml:space="preserve" x="14" y="2540" font-size="14" fill="#9198a1">39. Bitwarden accounts created from November 2026 use a newer encryption scheme.</text>
+<text xml:space="preserve" x="14" y="2562" font-size="14" fill="#9198a1">40. Green marks Argon2, a memory-hard function that makes guessing passwords on special hardware more expensive. OWASP recommends Argon2id first, and accepts bcrypt and PBKDF2 with</text>
+<text xml:space="preserve" x="14" y="2584" font-size="14" fill="#9198a1">    strong settings.</text>
+<text xml:space="preserve" x="14" y="2606" font-size="14" fill="#9198a1">41. 1Password adds a random 128-bit Secret Key to the master password.</text>
+<text xml:space="preserve" x="14" y="2628" font-size="14" fill="#9198a1">42. Passky keeps an encrypted index of every item on the server, and each device remembers the newest revision it saw, so a server that hides, adds, changes or rolls back items is</text>
+<text xml:space="preserve" x="14" y="2650" font-size="14" fill="#9198a1">    noticed.</text>
+<text xml:space="preserve" x="14" y="2672" font-size="14" fill="#9198a1">43. A 2026 study by ETH Zurich and USI examined how Bitwarden, Dashlane and LastPass behave with a malicious server. The companies have responded, and Bitwarden says it addressed all</text>
+<text xml:space="preserve" x="14" y="2694" font-size="14" fill="#9198a1">    reported issues, so please read the current statements of Bitwarden, Dashlane and LastPass.</text>
+<text xml:space="preserve" x="14" y="2716" font-size="14" fill="#9198a1">44. Bitwarden's free organization has two members, you and one other person.</text>
+<text xml:space="preserve" x="14" y="2738" font-size="14" fill="#9198a1">45. Proton Pass Free shares vaults with up to 2 people.</text>
+<text xml:space="preserve" x="14" y="2760" font-size="14" fill="#9198a1">46. NordPass offers sharing of items to Premium and Business users.</text>
+<text xml:space="preserve" x="14" y="2782" font-size="14" fill="#9198a1">47. Green marks protection against future quantum computers, which ML-KEM is made for. RSA-2048 and X25519 are secure against the computers of today.</text>
+<text xml:space="preserve" x="14" y="2804" font-size="14" fill="#9198a1">48. Bitwarden shows fingerprint phrases that can be compared when people are added to an organization.</text>
+<text xml:space="preserve" x="14" y="2826" font-size="14" fill="#9198a1">49. Proton describes automatic key checks in its Key Transparency paper. We could not confirm how Proton Pass uses them today.</text>
 </svg>

@@ -64,6 +64,8 @@ const noteTexts = {
 	passkyDevice:
 		"Passky apps agree on a session key with X448 + ML-KEM-1024 and prove every request with HMAC-SHA-512, so a copied token is refused. Malware that copies the whole saved session from a device is not stopped.",
 	protonAgent: "Proton Pass includes [its SSH agent](https://proton.me/support/ssh-agent) in the paid plans.",
+	lastpassAgent:
+		"LastPass [describes storing SSH keys in Secure Notes](https://blog.lastpass.com/posts/supply-chain-attacks), while an [independent comparison lists no SSH agent](https://passwordmanagermanager.com/password-managers/lastpass). Storing a key in a note does not make it available to SSH clients.",
 	passkySsh: "ML-DSA-44 + Ed25519.",
 	bitwardenSsh: "Bitwarden supports [Ed25519 and RSA keys](https://bitwarden.com/help/about-ssh/).",
 	onePasswordSsh: "1Password supports [Ed25519 and RSA keys](https://www.1password.dev/ssh/manage-keys).",
@@ -174,7 +176,7 @@ export const groups: [title: string, rows: Row[]][] = [
 				"Device-bound sessions",
 				[["Yes", "good", "passkyDevice"], ["No", "bad", "bitwardenSession"], unverified, unverified, unverified, unverified, unverified],
 			],
-			["SSH agent", [yes, yes, ["Premium", "mixed", "protonAgent"], notFound, notFound, yes, notFound]],
+			["SSH agent", [yes, yes, ["Premium", "mixed", "protonAgent"], notFound, notFound, yes, ["No", "bad", "lastpassAgent"]]],
 			[
 				"Post-quantum SSH keys",
 				[["Yes", "good", "passkySsh"], ["No", "bad", "bitwardenSsh"], notFound, notFound, notFound, ["No", "bad", "onePasswordSsh"], notFound],
