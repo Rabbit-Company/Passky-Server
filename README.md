@@ -66,72 +66,110 @@ Accounts created with older versions of Passky keep working and can be upgraded 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/comparison-dark.svg">
-  <img src="docs/images/comparison-light.svg" alt="Comparison of Passky with Bitwarden, Proton Pass, NordPass, Dashlane, 1Password and LastPass by price, free plan, open source, self-hosting, Linux app, passkeys, SSO provider reminders, authenticator codes, security keys, IP-bound sessions, device-bound sessions, SSH agent, post-quantum SSH keys, PGP key generation, vault encryption, key derivation, vault tamper detection, password sharing, sharing on the free plan, sharing encryption and contact verification">
+  <img src="docs/images/comparison-light.svg" alt="Comparison of Passky with Bitwarden, Proton Pass, NordPass, Dashlane, 1Password and LastPass by price, free plan, open source, self-hosting, Linux app, passkeys, SSO provider reminders, authenticator codes, password health, custom fields, security keys, IP-bound sessions, device-bound sessions, SSH agent, post-quantum SSH keys, PGP key generation, vault encryption, key derivation, vault tamper detection, password sharing, sharing on the free plan, sharing encryption and contact verification">
 </picture>
 
 <details>
 <summary>Comparison as a table</summary>
 
-| Feature                |        Passky        |          Bitwarden           | Proton Pass |       NordPass        |   Dashlane   |  1Password  |   LastPass    |
-| ---------------------- | :------------------: | :--------------------------: | :---------: | :-------------------: | :----------: | :---------: | :-----------: |
-| **Price**              |                      |                              |             |                       |              |             |               |
-| Premium price          |       €2.00/mo       |           €1.53/mo           |  €2.99/mo   |       €2.99/mo        |   €3.93/mo   |  €3.65/mo   |   €2.90/mo    |
-| Free plan              |    100 passwords     |          Unlimited           |  Unlimited  |    1 active device    |     None     |    None     | 1 device type |
-| **Openness**           |                      |                              |             |                       |              |             |               |
-| Open source            |         Yes          |             Yes              |     Yes     |          No           |   Partial¹   |     No      |      No       |
-| Self-hosting           |         Yes          | Paid features need a license |     No      |          No           |      No      |     No      |      No       |
-| **Features**           |                      |                              |             |                       |              |             |               |
-| Linux app              |         Yes          |             Yes              |     Yes     |          Yes          |      No      |     Yes     |      No       |
-| Passkeys               |         Yes          |             Yes              |     Yes     |          Yes          |     Yes      |     Yes     |      Yes      |
-| SSO reminders          |         Yes          |         Requested¹¹          | Unverified  |     Unverified¹³      | Unverified¹⁴ |    Yes¹²    |     No¹⁵      |
-| Authenticator codes    |         Yes          |           Premium            |   Premium   |        Premium        |     Yes      |     Yes     |      No²      |
-| Security keys for 2FA  |         Yes          |             Yes              |     Yes     |          Yes          |     No³      |     Yes     |    Premium    |
-| IP-bound sessions      |        Yes¹⁶         |             No¹⁷             |    No²⁴     |      Unverified       |  Unverified  |    No²⁵     |  Unverified   |
-| Device-bound sessions  |        Yes¹⁸         |             No¹⁷             | Unverified  |      Unverified       |  Unverified  | Unverified  |  Unverified   |
-| SSH agent              |         Yes          |             Yes              |   Premium   |          No           |      No      |     Yes     |      No       |
-| Post-quantum SSH keys  |         Yes⁴         |              No              |     No      |          No           |      No      |     No      |      No       |
-| PGP key generation     |         Yes⁵         |              No              |     No      |          No           |      No      |     No      |      No       |
-| **Encryption**         |                      |                              |             |                       |              |             |               |
-| Vault encryption       |  XChaCha20-Poly1305  |           AES-256⁶           | AES-256-GCM |       XChaCha20       |   AES-256    | AES-256-GCM |    AES-256    |
-| Key derivation         |       Argon2id       |      PBKDF2 or Argon2id      |   bcrypt    |       Argon2id        |   Argon2d    |   PBKDF2⁷   |    PBKDF2     |
-| Vault tamper detection |        Yes¹⁹         |             No²⁰             | Unverified  |      Unverified       |     No²⁰     | Unverified  |     No²⁰      |
-| **Sharing**            |                      |                              |             |                       |              |             |               |
-| Password sharing       |         Yes          |             Yes              |     Yes     |          Yes          |     Yes      |     Yes     |      Yes      |
-| Sharing on free plan   |         Yes          |           1 person           | 2 people²²  |          No           |      No      |     No      |  One-to-one   |
-| Sharing encryption     | X25519 + ML-KEM-768⁸ |           RSA-2048           |   X25519    |        X25519         |   RSA-2048   |  RSA-2048   |   RSA-2048    |
-| Contact verification   |      Code or QR      |        Organizations⁹        |    No²³     | Premium, desktop only |     No²¹     | Trust log¹⁰ |     No²¹      |
+<!-- comparison -->
 
-Personal plans, price per month with yearly billing, without first-year discounts, in EUR as listed for EU visitors. Bitwarden bills only in USD, so its $1.65 is converted at the ECB rate of 4 December 2026. Checked December 2026.
+| Feature                |        Passky         |           Bitwarden            | Proton Pass  |     NordPass     |    Dashlane     |  1Password   |     LastPass     |
+| ---------------------- | :-------------------: | :----------------------------: | :----------: | :--------------: | :-------------: | :----------: | :--------------: |
+| **Price**              |                       |                                |              |                  |                 |              |                  |
+| Premium price          |       €2.00/mo        |            €1.53/mo            |   €2.99/mo   |     €2.99/mo     |    €3.93/mo     |   €3.65/mo   |     €2.90/mo     |
+| Free plan              |     100 passwords     |           Unlimited            |  Unlimited   |       Yes¹       |       No²       |     No³      |  1 device type⁴  |
+| **Location**           |                       |                                |              |                  |                 |              |                  |
+| Company based in       |     Slovenia (EU)     |              USA⁵              | Switzerland⁶ | Lithuania (EU)⁷  | USA and France⁸ |   Canada⁹    |      USA¹⁰       |
+| Data stored in Europe  |         Yes¹¹         |             Yes¹²              |    Yes¹³     | Business plans¹⁴ |      Yes¹⁵      |    Yes¹⁶     | Business plans¹⁷ |
+| **Openness**           |                       |                                |              |                  |                 |              |                  |
+| Open source            |          Yes          |              Yes               |     Yes      |    Not found     |    Partial¹⁸    |  Not found   |    Not found     |
+| Self-hosting           |          Yes          | Paid features need a license¹⁹ |  Not found   |    Not found     |    Not found    |  Not found   |    Not found     |
+| **Features**           |                       |                                |              |                  |                 |              |                  |
+| Linux app              |          Yes          |              Yes               |     Yes      |       Yes        |    Not found    |     Yes      |    Not found     |
+| Passkeys               |          Yes          |              Yes               |     Yes      |       Yes        |       Yes       |     Yes      |       Yes        |
+| SSO reminders          |          Yes          |          Requested²⁰           |  Unverified  |    Unverified    |   Unverified    |    Yes²¹     |       No²²       |
+| Authenticator codes    |          Yes          |            Premium             |   Premium    |     Premium      |       Yes       |     Yes      | Business plans²³ |
+| Password health        |          Yes          |           Premium²⁴            |     Yes      |    Premium²⁵     |       Yes       |     Yes      |    Premium²⁶     |
+| Custom fields          |          Yes          |              Yes               |  Premium²⁷   |       Yes        |   Unverified    |     Yes      |       Yes        |
+| Security keys for 2FA  |          Yes          |              Yes               |     Yes      |       Yes        |   See note²⁸    |     Yes      |     Premium      |
+| IP-bound sessions      |         Yes²⁹         |              No³⁰              |  Unverified  |    Unverified    |   Unverified    |  Unverified  |    Unverified    |
+| Device-bound sessions  |         Yes³¹         |              No³⁰              |  Unverified  |    Unverified    |   Unverified    |  Unverified  |    Unverified    |
+| SSH agent              |          Yes          |              Yes               |  Premium³²   |    Not found     |    Not found    |     Yes      |    Not found     |
+| Post-quantum SSH keys  |         Yes³³         |              No³⁴              |  Not found   |    Not found     |    Not found    |     No³⁵     |    Not found     |
+| PGP key generation     |         Yes³⁶         |           Not found            |  Not found   |    Not found     |    Not found    |  Not found   |    Not found     |
+| **Encryption**         |                       |                                |              |                  |                 |              |                  |
+| Vault encryption       | XChaCha20-Poly1305³⁷  |           AES-256³⁸            | AES-256-GCM  |    XChaCha20     |     AES-256     | AES-256-GCM  |     AES-256      |
+| Key derivation         |      Argon2id³⁹       |       PBKDF2 or Argon2id       |    bcrypt    |     Argon2id     |     Argon2d     |   PBKDF2⁴⁰   |      PBKDF2      |
+| Vault tamper detection |         Yes⁴¹         |           See note⁴²           |  Unverified  |    Unverified    |   See note⁴²    |  Unverified  |    See note⁴²    |
+| **Sharing**            |                       |                                |              |                  |                 |              |                  |
+| Password sharing       |          Yes          |              Yes               |     Yes      |       Yes        |       Yes       |     Yes      |       Yes        |
+| Sharing on free plan   |          Yes          |           1 person⁴³           |  2 people⁴⁴  |       No⁴⁵       |  No free plan   | No free plan |    One-to-one    |
+| Sharing encryption     | X25519 + ML-KEM-768⁴⁶ |            RSA-2048            |  Curve25519  |      X25519      |    RSA-2048     |   RSA-2048   |     RSA-2048     |
+| Contact verification   |      Code or QR       |        Organizations⁴⁷         | Unverified⁴⁸ |    Unverified    |   See note⁴²    |  Unverified  |    See note⁴²    |
 
-1. Dashlane publishes the source of its mobile apps under a non-commercial licence.
-2. LastPass keeps 2FA codes in the vault only on its Teams and Business plans.
-3. Dashlane uses security keys only for passwordless sign-in, not as a second factor.
-4. ML-DSA-44 + Ed25519. Bitwarden and 1Password create Ed25519 or RSA SSH keys. Proton Pass [creates SSH keys only in its mobile apps](https://proton.me/support/ssh-agent), and its SSH agent needs a paid plan. The others create none.
-5. Including post-quantum ML-DSA-87 + Ed448 keys (OpenPGP v6, RFC 9580).
-6. Bitwarden accounts created from November 2026 use a newer encryption scheme.
-7. 1Password adds a random 128-bit Secret Key to the master password.
-8. ML-KEM-768 keeps shared passwords safe against future quantum computers, which could break RSA and X25519.
-9. Bitwarden asks to compare fingerprint phrases when people are added to an organization.
-10. 1Password checks keys against its Account Trust Log instead of a code people compare.
-11. Bitwarden's [social login feature request](https://community.bitwarden.com/t/social-third-party-login/13064?page=3) was still active in November 2026.
-12. 1Password [saves which provider you use to sign in to a website](https://support.1password.com/sign-in-with-provider/).
-13. A March 2026 [NordPass user report](https://www.reddit.com/r/NordPass/comments/1rig0mk/nord_vs_proton_pass_vs_1password/) says it did not automatically offer to save Google or Apple sign-ins. This does not establish whether a manual reminder exists.
-14. An April 2024 [Dashlane feature request](https://www.reddit.com/r/Dashlane/comments/1bswibn/) received a reply saying the feature was on the to-do list. Its current status is unverified.
-15. [LastPass Support](https://community.lastpass.com/discussion/1309/so-many-apps-today-use-alternate-methods-for-logging-in-lastpass-needs-to-be-able-to-store-that-info-too) says it does not support storing login details for accounts using providers such as Google, Microsoft, or Apple.
-16. New Passky REST tokens require the sign-in IP. Equivalent behavior in the other managers was not verified unless noted.
-17. Bitwarden's [vault sync endpoint](https://github.com/bitwarden/server/blob/main/src/Api/Vault/Controllers/SyncController.cs) uses its application authorization policy. Its [bearer-token validation](https://github.com/bitwarden/server/blob/main/src/SharedWeb/Utilities/ServiceCollectionExtensions.cs) does not compare the request IP with the sign-in IP, and accepts the token without a proof from a device key. Self-hosted Bitwarden servers run this code.
-18. Updated Passky apps agree on a session key with a hybrid post-quantum key exchange (X448 + ML-KEM-1024, NIST level 5) and prove every request with HMAC-SHA-512, so a copied token is refused, also from the same IP. The key never crosses the network. It is stored with the session on the device, so malware that copies the whole saved session is not stopped.
-19. Passky keeps an encrypted index of every item on the server, and each device remembers the newest revision it saw, so a server that hides, adds, changes or rolls back items is noticed.
-20. The ETH Zurich and USI study [Zero Knowledge (About) Encryption](https://eprint.iacr.org/2026/058) (USENIX Security 2026) showed that a malicious server could change or swap vault items without the client noticing, in Bitwarden (BW04, BW05), LastPass (LP05, LP06) and Dashlane (DL01). Dashlane [accepts this trade-off](https://www.dashlane.com/blog/zero-knowledge-malicious-server). Bitwarden and [LastPass](https://blog.lastpass.com/posts/details-on-hardening-in-response-to-eth-zurich-reported-security-issues) plan changes, which were not verified to have shipped.
-21. In the same study, a malicious server could replace the key a shared item is encrypted for (LP07, DL02). Dashlane plans no fix and is evaluating key transparency. LastPass plans to stop recipient keys from being substituted.
-22. [Proton Pass Free](https://proton.me/pass/pricing) shares whole vaults with up to 2 people. Sharing single items needs a paid plan.
-23. Proton's [Key Transparency](https://proton.me/support/key-transparency) checks keys only in Proton Mail, as a beta.
-24. A Proton Pass user reported that the app keeps them signed in when they turn on a VPN, and that they can still save new passwords, so the server accepts the session from a different IP.
-25. A 1Password user reported that it never asks them to sign in again when they connect to or disconnect from their VPN, so the session keeps working from a different IP.
+Personal plans, price per month with yearly billing, without first-year discounts, in EUR as listed for EU visitors. Bitwarden bills only in USD, so its $1.65 is converted at the ECB rate of 4 December 2026.
 
-Unverified means public evidence did not establish current support or absence. Browser autofill is available in all seven managers, so it is not shown as a difference.
+Made by Passky from public information of each company, checked in December 2026. Products and prices change, so please check the website of the company before you decide.
 
-The table is generated together with the images by `bun scripts/comparison.ts`.
+Not found means that we found no mention of the feature in the public documentation of the company. Unverified means that we could not confirm whether the feature exists.
+
+Other product names are trademarks of their owners, who are not affiliated with Passky and did not take part in this comparison.
+
+1. NordPass's [support page](https://support.nordpass.com/hc/en-us/articles/360006700458-Premium-vs-Free-version-of-NordPass) describes one active session at a time on the free plan, while its [pricing page](https://nordpass.com/plans/) lists access on multiple devices.
+2. Dashlane [ended its free plan](https://www.dashlane.com/blog/dashlane-free-ending) on 16 September 2025.
+3. 1Password offers [a free trial](https://1password.com/pricing/personal) instead of a free plan.
+4. LastPass Free works on [one device type](https://www.lastpass.com/pricing/lastpass-premium-vs-free), computers or mobile devices.
+5. Bitwarden Inc. is [incorporated in Delaware](https://bitwarden.com/terms/), USA.
+6. Proton AG is [a Swiss company](https://proton.me/legal/terms) in Geneva.
+7. NordPass is made by Nord Security, whose [global headquarters are in Lithuania](https://investlithuania.com/success-stories/nord-security/). Its [business terms](https://business.nordsec.com/legal/terms-of-service/nordpass) name Nord Security Inc. in the USA.
+8. Dashlane provides its service through [Dashlane USA, Inc. in New York and Dashlane SAS, a French company](https://www.dashlane.com/terms).
+9. 1Password is [a Canadian company](https://1password.com/legal/privacy) with headquarters in Toronto.
+10. LastPass is operated by [LastPass US LP](https://www.lastpass.com/legal-center/terms-of-service/personal).
+11. You choose the server in the European Union or in the United States when you create your account, or run your own.
+12. Bitwarden offers [storage in the European Union or the United States](https://bitwarden.com/help/server-geographies/).
+13. Proton Pass stores data on servers [only in Switzerland, Germany or Norway](https://proton.me/pass/privacy-policy).
+14. NordPass lets [business customers choose a data center](https://support.nordpass.com/hc/en-us/articles/18335505191441-Multiple-data-centers-for-NordPass-business-FAQs) in the EU or the USA. We found no such choice for personal plans.
+15. Dashlane stores encrypted data [in its EU region by default](https://support.dashlane.com/hc/en-us/articles/360012686840-Security-at-Dashlane).
+16. Accounts on 1Password.eu are [stored in the European Union](https://support.1password.com/regions/).
+17. LastPass says that [personal accounts are stored in the United States](https://support.lastpass.com/help/if-i-have-linked-my-personal-account-where-is-my-data-stored), while business customers can ask for storage in Europe.
+18. Dashlane publishes the source of its [mobile apps](https://github.com/Dashlane) under a non-commercial licence.
+19. Some features of a self-hosted Bitwarden server need [a license file](https://bitwarden.com/help/licensing-on-premise/) from a paid plan.
+20. Bitwarden's [social login feature request](https://community.bitwarden.com/t/social-third-party-login/13064?page=3) was still active in November 2026.
+21. 1Password [saves which provider you use to sign in to a website](https://support.1password.com/sign-in-with-provider/).
+22. [LastPass Support](https://community.lastpass.com/discussion/1309/so-many-apps-today-use-alternate-methods-for-logging-in-lastpass-needs-to-be-able-to-store-that-info-too) says it does not store login details for accounts that use providers such as Google, Microsoft or Apple.
+23. LastPass offers codes for saved logins [on its Teams and Business plans](https://support.lastpass.com/s/document-item?language=en_US&bundleId=lastpass&topicId=LastPass/about_totps_for_your_password_items.html).
+24. Bitwarden's [vault health reports](https://bitwarden.com/help/reports/) need Premium. On the free plan, the browser extension [shows how many passwords are weak or reused](https://bitwarden.com/help/browser-extension-vault-health-reports/).
+25. NordPass Premium has [Password Health](https://support.nordpass.com/hc/en-us/articles/360012506958-Password-Health). We could not confirm whether the free plan includes it.
+26. LastPass [offers its Security Dashboard](https://support.lastpass.com/s/document-item?language=en_US&bundleId=lastpass&topicId=LastPass%2Fsecurity-bulletin-recommended-actions-free-premium-families.html&_LANG=enus) to Premium and Families subscribers.
+27. Proton Pass includes custom fields for logins [in its paid plans](https://proton.me/support/pass-custom-field).
+28. Dashlane supports security keys for [passwordless login](https://support.dashlane.com/hc/en-us/articles/26705672883602-Passwordless-login-with-a-security-key). We found no statement about using them as a second factor.
+29. New Passky sessions work only from the IP address that was used to sign in.
+30. Bitwarden's public [token validation code](https://github.com/bitwarden/server/blob/main/src/SharedWeb/Utilities/ServiceCollectionExtensions.cs) contains no check of the sign-in IP address or of a device key.
+31. Passky apps agree on a session key with X448 + ML-KEM-1024 and prove every request with HMAC-SHA-512, so a copied token is refused. Malware that copies the whole saved session from a device is not stopped.
+32. Proton Pass includes [its SSH agent](https://proton.me/support/ssh-agent) in the paid plans.
+33. ML-DSA-44 + Ed25519.
+34. Bitwarden supports [Ed25519 and RSA keys](https://bitwarden.com/help/about-ssh/).
+35. 1Password supports [Ed25519 and RSA keys](https://www.1password.dev/ssh/manage-keys).
+36. Including post-quantum ML-DSA-87 + Ed448 keys (OpenPGP v6, RFC 9580).
+37. XChaCha20-Poly1305 can encrypt a practically unlimited number of messages with random nonces and needs no special hardware to resist timing attacks, according to the [libsodium documentation](https://doc.libsodium.org/secret-key_cryptography/aead). AES-256 is a secure standard too, and yellow only means that it does not have both of these properties.
+38. Bitwarden accounts created from November 2026 use a newer encryption scheme.
+39. Green marks Argon2, a [memory-hard function](https://www.rfc-editor.org/rfc/rfc9106.html) that makes guessing passwords on special hardware more expensive. [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) recommends Argon2id first, and accepts bcrypt and PBKDF2 with strong settings.
+40. 1Password adds a random 128-bit [Secret Key](https://agilebits.github.io/security-design/deepKeys.html) to the master password.
+41. Passky keeps an encrypted index of every item on the server, and each device remembers the newest revision it saw, so a server that hides, adds, changes or rolls back items is noticed.
+42. A [2026 study by ETH Zurich and USI](https://eprint.iacr.org/2026/058) examined how Bitwarden, Dashlane and LastPass behave with a malicious server. The companies have responded, and Bitwarden says it addressed all reported issues, so please read the current statements of [Bitwarden](https://bitwarden.com/blog/security-through-transparency-eth-zurich-audits-bitwarden-cryptography/), [Dashlane](https://www.dashlane.com/blog/zero-knowledge-malicious-server) and [LastPass](https://blog.lastpass.com/posts/details-on-hardening-in-response-to-eth-zurich-reported-security-issues).
+43. Bitwarden's [free organization](https://bitwarden.com/help/about-organizations/) has two members, you and one other person.
+44. [Proton Pass Free](https://proton.me/pass/pricing) shares vaults with up to 2 people.
+45. NordPass offers [sharing of items](https://support.nordpass.com/hc/en-us/articles/40567221760529-How-to-share-NordPass-items-on-desktop-devices) to Premium and Business users.
+46. Green marks protection against future quantum computers, which [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final) is made for. RSA-2048 and X25519 are secure against the computers of today.
+47. Bitwarden shows [fingerprint phrases](https://bitwarden.com/help/fingerprint-phrase/) that can be compared when people are added to an organization.
+48. Proton describes automatic key checks in its [Key Transparency paper](https://proton.me/files/proton_keytransparency_whitepaper.pdf). We could not confirm how Proton Pass uses them today.
+
+<!-- /comparison -->
+
+Browser autofill is available in all seven managers, so it is not shown as a difference. Is something wrong or out of date? [Open an issue](https://github.com/Rabbit-Company/Passky-Server/issues) and we will correct it.
+
+The table and the images are generated by `bun scripts/comparison.ts`.
 
 </details>
 
