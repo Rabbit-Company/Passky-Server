@@ -230,6 +230,34 @@ describe("sessions", () => {
 		api.expectFailure(await api.request("GET", "/account", { token, ip: "203.0.113.99" }), 401, "UNAUTHORIZED");
 	});
 
+	test("knows every Passky client by name", async () => {
+		await api.register();
+		for (const client of ["web", "chromium-extension", "firefox-extension", "safari-extension", "android", "windows", "linux", "macos", "ios"]) {
+			const { token } = await api.signInBound();
+			expect((await api.request("PATCH", "/sessions/current", { token, body: { client, version: "10.7.0" } })).status).toBe(204);
+			const current = (await api.request("GET", "/sessions", { token })).body.sessions.find((session: { current: boolean }) => session.current);
+			expect(current.client).toBe(client);
+		}
+	});
+
+	test("lets an app session follow its device to another network only when it asked at sign in", async () => {
+		await api.register();
+		const { token, body } = await api.signInBound("testuser", clientHash, { ipBound: false });
+		expect(body.ipBound).toBe(false);
+
+		// Until the client says it is an app, the session stays on its IP.
+		api.expectFailure(await api.request("GET", "/account", { token, ip: "203.0.113.99" }), 401, "UNAUTHORIZED");
+		expect((await api.request("PATCH", "/sessions/current", { token, body: { client: "android", version: "10.7.0" } })).status).toBe(204);
+		expect((await api.request("GET", "/account", { token, ip: "203.0.113.99" })).status).toBe(200);
+		expect((await api.request("GET", "/sessions", { token })).body.sessions[0].ipBound).toBe(false);
+
+		api.expectFailure(await api.request("PATCH", "/sessions/current", { token, body: { ipBound: false } }), 422, "VALIDATION_FAILED");
+		expect((await api.request("PATCH", "/sessions/current", { token, ip: "203.0.113.99", body: { ipBound: true } })).status).toBe(204);
+		expect((await api.request("GET", "/sessions", { token, ip: "203.0.113.99" })).body.sessions[0].ipBound).toBe(true);
+		api.expectFailure(await api.request("GET", "/account", { token }), 401, "UNAUTHORIZED");
+		expect((await api.request("GET", "/account", { token, ip: "203.0.113.99" })).status).toBe(200);
+	});
+
 	test("lists and revokes sessions without exposing IP addresses or tokens", async () => {
 		const first = await api.signedInAccount();
 		const second = await api.signIn();
@@ -476,7 +504,7 @@ describe("session lifetime", () => {
 		}
 	});
 
-	test("expires after being idle and after twelve hours at most", async () => {
+	test("ends a web session after four idle hours and after a day at most", async () => {
 		const { SessionStore } = await import("../src/api/session-store.ts");
 		const { Cache } = await import("../src/cache.ts");
 		let now = Date.parse("2026-01-01T00:00:00Z");
@@ -485,17 +513,183 @@ describe("session lifetime", () => {
 
 		try {
 			const { token } = await store.create("testuser");
-			for (let hour = 0; hour < 11; hour++) {
-				now += 25 * 60 * 1000;
-				expect(await store.verify(token)).not.toBeNull();
-				now += 25 * 60 * 1000;
-				expect(await store.verify(token)).not.toBeNull();
-				now += 10 * 60 * 1000;
+			for (let step = 0; step < 6; step++) {
+				now += 3 * 60 * 60 * 1000 + 59 * 60 * 1000;
 				expect(await store.verify(token)).not.toBeNull();
 			}
-
-			now += 61 * 60 * 1000;
+			now += 2 * 60 * 60 * 1000;
 			expect(await store.verify(token)).toBeNull();
+
+			const idle = await store.create("testuser");
+			now += 4 * 60 * 60 * 1000 + 1000;
+			expect(await store.verify(idle.token)).toBeNull();
+		} finally {
+			cache.close();
+		}
+	});
+
+	test("keeps an app session bound to its device for two idle weeks and a month at most", async () => {
+		const { SessionStore } = await import("../src/api/session-store.ts");
+		const { Cache } = await import("../src/cache.ts");
+		let now = Date.parse("2026-01-01T00:00:00Z");
+		const cache = new Cache();
+		const store = new SessionStore(cache, () => now);
+		const prove = async () => undefined;
+		const day = 24 * 60 * 60 * 1000;
+
+		try {
+			const { token } = await store.create("testuser", "203.0.113.1", crypto.getRandomValues(new Uint8Array(64)));
+			await store.updateClient((await store.verify(token, "203.0.113.1", prove))!, "android", "10.7.0");
+			for (let step = 0; step < 2; step++) {
+				now += 13 * day;
+				expect(await store.verify(token, "203.0.113.1", prove)).not.toBeNull();
+			}
+			const [listed] = await store.list("testuser");
+			expect(listed!.client).toBe("android");
+			now += 4 * day + 1000;
+			expect(await store.verify(token, "203.0.113.1", prove)).toBeNull();
+
+			const idle = await store.create("testuser", "203.0.113.1", crypto.getRandomValues(new Uint8Array(64)));
+			await store.updateClient((await store.verify(idle.token, "203.0.113.1", prove))!, "ios", "10.7.0");
+			now += 14 * day + 1000;
+			expect(await store.verify(idle.token, "203.0.113.1", prove)).toBeNull();
+
+			const safari = await store.create("testuser", "203.0.113.1", crypto.getRandomValues(new Uint8Array(64)));
+			await store.updateClient((await store.verify(safari.token, "203.0.113.1", prove))!, "safari-extension", "10.7.0");
+			now += 10 * day;
+			expect((await store.verify(safari.token, "203.0.113.1", prove))?.client).toBe("safari-extension");
+		} finally {
+			cache.close();
+		}
+	});
+
+	test("keeps the short limits for the web app and for sessions without a device key", async () => {
+		const { SessionStore } = await import("../src/api/session-store.ts");
+		const { Cache } = await import("../src/cache.ts");
+		let now = Date.parse("2026-01-01T00:00:00Z");
+		const cache = new Cache();
+		const store = new SessionStore(cache, () => now);
+		const prove = async () => undefined;
+
+		try {
+			const web = await store.create("testuser", "203.0.113.1", crypto.getRandomValues(new Uint8Array(64)));
+			await store.updateClient((await store.verify(web.token, "203.0.113.1", prove))!, "web", "10.7.0");
+			const unbound = await store.create("testuser", "203.0.113.1");
+			await store.updateClient((await store.verify(unbound.token, "203.0.113.1"))!, "android", "10.7.0");
+			const silent = await store.create("testuser", "203.0.113.1", crypto.getRandomValues(new Uint8Array(64)));
+
+			now += 4 * 60 * 60 * 1000 + 1000;
+			expect(await store.verify(web.token, "203.0.113.1", prove)).toBeNull();
+			expect(await store.verify(unbound.token, "203.0.113.1")).toBeNull();
+			expect(await store.verify(silent.token, "203.0.113.1", prove)).toBeNull();
+		} finally {
+			cache.close();
+		}
+	});
+
+	test("lets a session say what it is only once, so a web session can not pass for an app", async () => {
+		const { SessionStore } = await import("../src/api/session-store.ts");
+		const { Cache } = await import("../src/cache.ts");
+		let now = Date.parse("2026-01-01T00:00:00Z");
+		const cache = new Cache();
+		const store = new SessionStore(cache, () => now);
+		const prove = async () => undefined;
+
+		try {
+			const { token } = await store.create("testuser", "203.0.113.1", crypto.getRandomValues(new Uint8Array(64)));
+			await store.updateClient((await store.verify(token, "203.0.113.1", prove))!, "web", "10.6.0");
+			await store.updateClient((await store.verify(token, "203.0.113.1", prove))!, "android", "10.7.0");
+			const [listed] = await store.list("testuser");
+			expect(listed).toMatchObject({ client: "web", version: "10.7.0" });
+
+			now += 4 * 60 * 60 * 1000 + 1000;
+			expect(await store.verify(token, "203.0.113.1", prove)).toBeNull();
+		} finally {
+			cache.close();
+		}
+	});
+
+	test("still binds an app session to the IP it signed in from", async () => {
+		const { SessionStore } = await import("../src/api/session-store.ts");
+		const { Cache } = await import("../src/cache.ts");
+		const cache = new Cache();
+		const store = new SessionStore(cache);
+		const prove = async () => undefined;
+
+		try {
+			const { token } = await store.create("testuser", "203.0.113.1", crypto.getRandomValues(new Uint8Array(64)));
+			await store.updateClient((await store.verify(token, "203.0.113.1", prove))!, "android", "10.7.0");
+			expect(await store.verify(token, "198.51.100.7", prove)).toBeNull();
+			expect(await store.verify(token, "203.0.113.1", prove)).not.toBeNull();
+		} finally {
+			cache.close();
+		}
+	});
+
+	test("keeps the short limits of sessions from before IP binding", async () => {
+		const { SessionStore } = await import("../src/api/session-store.ts");
+		const { Cache } = await import("../src/cache.ts");
+		const cache = new Cache();
+		let now = Date.now();
+		const store = new SessionStore(cache, () => now);
+		const token = "a".repeat(43);
+		const hash = new Bun.CryptoHasher("sha256").update(token).digest("hex");
+
+		try {
+			await cache.sharedSet(`session-token:${hash}`, "testuser", 24 * 60 * 60);
+			await cache.sharedSet(`session:testuser:${hash}`, String(now), 24 * 60 * 60);
+			expect(await store.verify(token, "198.51.100.7")).not.toBeNull();
+			now += 12 * 60 * 60 * 1000;
+			expect(await store.verify(token, "198.51.100.7")).toBeNull();
+		} finally {
+			cache.close();
+		}
+	});
+
+	test("keeps the IP binding for the web app and for sessions without a device key", async () => {
+		const { SessionStore } = await import("../src/api/session-store.ts");
+		const { Cache } = await import("../src/cache.ts");
+		const cache = new Cache();
+		const store = new SessionStore(cache);
+		const prove = async () => undefined;
+
+		try {
+			const web = await store.create("testuser", "203.0.113.1", crypto.getRandomValues(new Uint8Array(64)), true);
+			await store.updateClient((await store.verify(web.token, "203.0.113.1", prove))!, "web", "10.7.0");
+			const unbound = await store.create("testuser", "203.0.113.1", undefined, true);
+			await store.updateClient((await store.verify(unbound.token, "203.0.113.1"))!, "android", "10.7.0");
+			const app = await store.create("testuser", "203.0.113.1", crypto.getRandomValues(new Uint8Array(64)), true);
+			await store.updateClient((await store.verify(app.token, "203.0.113.1", prove))!, "ios", "10.7.0");
+
+			expect(await store.verify(web.token, "198.51.100.7", prove)).toBeNull();
+			expect(await store.verify(unbound.token, "198.51.100.7")).toBeNull();
+			expect(await store.verify(app.token, "198.51.100.7", prove)).not.toBeNull();
+			const listed = await store.list("testuser");
+			expect(listed.map((session) => session.ipBound).sort()).toEqual([false, true, true]);
+		} finally {
+			cache.close();
+		}
+	});
+
+	test("keeps the list of an account's sessions as long as its longest session", async () => {
+		const { MAX_SESSION_LIFETIME_SECONDS } = await import("../src/api/session-store.ts");
+		const { ACCOUNT_SESSION_INDEX_TTL } = await import("../src/cache.ts");
+		expect(ACCOUNT_SESSION_INDEX_TTL).toBeGreaterThanOrEqual(MAX_SESSION_LIFETIME_SECONDS);
+	});
+
+	test("keeps the list of an account's sessions while a session in it is used", async () => {
+		const { SessionStore } = await import("../src/api/session-store.ts");
+		const { Cache, ACCOUNT_SESSION_INDEX_TTL } = await import("../src/cache.ts");
+		const cache = new Cache();
+		const store = new SessionStore(cache);
+		try {
+			const { token } = await store.create("testuser", "203.0.113.1");
+			// A list written by an older server lasted only 12 hours.
+			const index = (cache as unknown as { memory: Map<string, { expiresAt: number }> }).memory.get("account-sessions:testuser")!;
+			index.expiresAt = Date.now() + 12 * 60 * 60 * 1000;
+			expect(await store.verify(token, "203.0.113.1")).not.toBeNull();
+			expect(index.expiresAt).toBeGreaterThan(Date.now() + (ACCOUNT_SESSION_INDEX_TTL - 60) * 1000);
+			expect(await store.list("testuser")).toHaveLength(1);
 		} finally {
 			cache.close();
 		}

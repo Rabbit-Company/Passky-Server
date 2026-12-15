@@ -116,9 +116,13 @@ export function v1Client(fixture: Fixture, { bindDevices = false } = {}) {
 	}
 
 	/** Signs in with a new device key and signs that session's requests from now on. */
-	async function signInBound(username = "testuser", password = clientHash): Promise<{ token: string; device: TestDevice; body: any }> {
+	async function signInBound(
+		username = "testuser",
+		password = clientHash,
+		extra: Record<string, unknown> = {},
+	): Promise<{ token: string; device: TestDevice; body: any }> {
 		const device = await testDevice();
-		const response = await request("POST", "/sessions", { body: { username, password, deviceKey: device.publicKey } });
+		const response = await request("POST", "/sessions", { body: { username, password, deviceKey: device.publicKey, ...extra } });
 		expect(response.status).toBe(201);
 		await completeDevice(device, response.body.deviceCiphertext);
 		devices.set(response.body.token, device);

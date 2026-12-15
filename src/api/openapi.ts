@@ -62,7 +62,7 @@ export const openApiDocument = {
 				type: "http",
 				scheme: "bearer",
 				description:
-					"Token from POST /sessions. New sessions are bound to the sign-in IP. They end after 30 minutes without requests and after 12 hours at most. A session started with a deviceKey also needs a Passky-Proof header with an HMAC-SHA-512 proof on every request, see docs/api.md.",
+					"Token from POST /sessions. New sessions are bound to the sign-in IP. They end after 4 hours without requests and after 24 hours at most, or for device-bound app and extension sessions after 14 days without requests and after 30 days at most. A session started with a deviceKey also needs a Passky-Proof header with an HMAC-SHA-512 proof on every request, see docs/api.md.",
 			},
 		},
 		schemas: {
@@ -142,6 +142,7 @@ export const openApiDocument = {
 					token: string,
 					expiresAt: { type: "string", format: "date-time" },
 					deviceBound: { type: "boolean", description: "Present and true when the session is bound to the deviceKey sent at sign in." },
+					ipBound: { type: "boolean", description: "Present and false when the session asked to keep working on other networks." },
 					serverTime: { type: "integer", description: "Server time in milliseconds, to make proofs against. Only for device-bound sessions." },
 					deviceCiphertext: {
 						type: "string",
@@ -319,6 +320,11 @@ export const openApiDocument = {
 							description:
 								"X448 public key followed by an ML-KEM-1024 encapsulation key, base64url. Binds the session to the device: every request must then carry a Passky-Proof header made with the MAC key both sides derive.",
 						},
+						ipBound: {
+							type: "boolean",
+							description:
+								"Send false with a deviceKey to keep an app or extension session working when the device changes networks. Defaults to true. Ignored without a deviceKey.",
+						},
 					},
 				}),
 				responses: {
@@ -331,9 +337,11 @@ export const openApiDocument = {
 		"/sessions/current": {
 			delete: { summary: "Sign out", security: secured, responses: { 204: ok("Signed out"), ...errors("401") } },
 			patch: {
-				summary: "Label this session",
+				summary: "Label this session or bind it to the current IP",
+				description:
+					"Send client and version to label the session. Send ipBound true to bind the session to the IP of this request. ipBound false answers 422.",
 				security: secured,
-				requestBody: body({ type: "object", required: ["client", "version"], properties: { client: string, version: string } }),
+				requestBody: body({ type: "object", properties: { client: string, version: string, ipBound: { type: "boolean", enum: [true] } } }),
 				responses: { 204: ok("Saved"), ...errors("401", "422") },
 			},
 		},

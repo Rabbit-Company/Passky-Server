@@ -1,7 +1,7 @@
 {
 	"name": "passky-server",
 	"description": "Server for Passky (password manager)",
-	"version": "10.2.0",
+	"version": "10.3.0",
 	"private": true,
 	"type": "module",
 	"author": "Rabbit Company",
@@ -38,7 +38,7 @@
 		"@rabbit-company/web-middleware": "^0.22.0",
 		"@rabbit-company/webauthn": "^1.0.1",
 		"@rabbit-company/xchacha20": "^2.4.0",
-		"nodemailer": "^10.6.5"
+		"nodemailer": "^10.6.7"
 	},
 	"devDependencies": {
 		"@types/bun": "^1.4.5",

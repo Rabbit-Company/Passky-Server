@@ -9,20 +9,33 @@ import { readBody, respond } from "./http.ts";
 import { Input, invalid } from "./input.ts";
 import { requireSecondFactor } from "./second-factor.ts";
 import { accountView } from "./views.ts";
-import { SESSION_IDLE_SECONDS, SESSION_LIFETIME_SECONDS, type ClientKind, type Session } from "./session-store.ts";
+import { sessionLimits, type ClientKind, type Session } from "./session-store.ts";
 
-const clients = new Set<ClientKind>(["web", "chromium-extension", "firefox-extension", "android", "windows", "linux", "macos", "unknown"]);
+const clients = new Set<ClientKind>([
+	"web",
+	"chromium-extension",
+	"firefox-extension",
+	"safari-extension",
+	"android",
+	"windows",
+	"linux",
+	"macos",
+	"ios",
+	"unknown",
+]);
 
 function sessionView(session: Session, current: string) {
+	const limits = sessionLimits(session);
 	return {
 		id: session.id,
 		client: session.client,
 		version: session.version,
 		createdAt: new Date(session.created).toISOString(),
 		lastSeenAt: new Date(session.lastSeen).toISOString(),
-		expiresAt: new Date(Math.min(session.created + SESSION_LIFETIME_SECONDS * 1000, session.lastSeen + SESSION_IDLE_SECONDS * 1000)).toISOString(),
+		expiresAt: new Date(Math.min(session.created + limits.lifetime * 1000, session.lastSeen + limits.idle * 1000)).toISOString(),
 		current: session.id === current,
 		deviceBound: session.deviceBound === true,
+		ipBound: session.ipBound !== false,
 	};
 }
 
@@ -38,6 +51,9 @@ export async function createSession(ctx: Context, api: Api): Promise<Response> {
 		"deviceKey must be an X448 and ML-KEM-1024 public key.",
 	);
 
+	// Only a device-bound session can follow its device to another network. The server allows it once the client
+	// says it is an app or extension.
+	const ipBound = input.has("ipBound") ? input.boolean("ipBound") : true;
 	api.limiter.check("login", `user:${name}`);
 
 	const user = await verifyLogin(api, await api.database.findUser(name), password);
@@ -50,13 +66,14 @@ export async function createSession(ctx: Context, api: Api): Promise<Response> {
 	const device = deviceKey === undefined ? null : await bindDevice(deviceKey);
 	if (deviceKey !== undefined && !device) throw invalid("deviceKey", "deviceKey must be an X448 and ML-KEM-1024 public key.");
 
-	const session = await api.sessions.create(user.username, clientIp(ctx), device?.macKey);
+	const session = await api.sessions.create(user.username, clientIp(ctx), device?.macKey, !ipBound);
 	device?.macKey.fill(0);
 	const current = (await api.database.findUser(user.username)) ?? user;
 
 	return respond(201, {
 		...session,
 		...(device ? { deviceBound: true, deviceCiphertext: device.ciphertext, serverTime: Date.now() } : {}),
+		...(device && !ipBound ? { ipBound: false } : {}),
 		account: await accountView(api, current),
 	});
 }
@@ -75,9 +92,15 @@ export async function listSessions(ctx: Context, api: Api): Promise<Response> {
 export async function updateCurrentSession(ctx: Context, api: Api): Promise<Response> {
 	const session = await authenticatedSession(ctx, api);
 	const input = new Input(await readBody(ctx));
-	const client = input.string("client", (value) => clients.has(value as ClientKind), "Unknown client type.") as ClientKind;
-	const version = input.string("version", (value) => /^[0-9A-Za-z._-]{1,32}$/.test(value), "Invalid client version.");
-	await api.sessions.updateClient(session, client, version);
+	// A running session can only bind itself to an IP again. Turning that off takes a sign in with every factor.
+	if (input.has("ipBound") && !input.boolean("ipBound")) throw invalid("ipBound", "A session can stop being bound to its IP only when it signs in.");
+	const binds = input.has("ipBound");
+	if (!binds || input.has("client") || input.has("version")) {
+		const client = input.string("client", (value) => clients.has(value as ClientKind), "Unknown client type.") as ClientKind;
+		const version = input.string("version", (value) => /^[0-9A-Za-z._-]{1,32}$/.test(value), "Invalid client version.");
+		await api.sessions.updateClient(session, client, version);
+	}
+	if (binds) await api.sessions.bindToIp(session, clientIp(ctx));
 	return respond(204);
 }
 

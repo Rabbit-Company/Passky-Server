@@ -74,39 +74,39 @@ Accounts created with older versions of Passky keep working and can be upgraded 
 
 <!-- comparison -->
 
-| Feature | Passky | Bitwarden | Proton Pass | NordPass | Dashlane | 1Password | LastPass |
-| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Price** |  |  |  |  |  |  |  |
-| Premium price | €2.00/mo | €1.53/mo | €2.99/mo | €2.99/mo | €3.93/mo | €3.65/mo | €2.90/mo |
-| Free plan | 100 passwords | Unlimited | Unlimited | Yes¹ | No² | No³ | 1 device type⁴ |
-| **Location** |  |  |  |  |  |  |  |
-| Company based in | Slovenia (EU) | USA⁵ | Switzerland⁶ | Lithuania (EU)⁷ | USA and France⁸ | Canada⁹ | USA¹⁰ |
-| Data stored in Europe | Yes¹¹ | Yes¹² | Yes¹³ | Business plans¹⁴ | Yes¹⁵ | Yes¹⁶ | Business plans¹⁷ |
-| **Openness** |  |  |  |  |  |  |  |
-| Open source | Yes | Yes | Yes | Not found | Partial¹⁸ | Not found | Not found |
-| Self-hosting | Yes | Paid features need a license¹⁹ | Not found | Not found | Not found | Not found | Not found |
-| **Features** |  |  |  |  |  |  |  |
-| Linux app | Yes | Yes | Yes | Yes | Not found | Yes | Not found |
-| Passkeys | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| SSO reminders | Yes | Requested²⁰ | Unverified | Unverified | Unverified | Yes²¹ | No²² |
-| Authenticator codes | Yes | Premium | Premium | Premium | Yes | Yes | Business plans²³ |
-| Password health | Yes | Premium²⁴ | Yes | Premium²⁵ | Yes | Yes | Premium²⁶ |
-| Custom fields | Yes | Yes | Premium²⁷ | Yes | Unverified | Yes | Yes |
-| Security keys for 2FA | Yes | Yes | Yes | Yes | See note²⁸ | Yes | Premium |
-| IP-bound sessions | Yes²⁹ | No³⁰ | Unverified | Unverified | Unverified | Unverified | Unverified |
-| Device-bound sessions | Yes³¹ | No³⁰ | Unverified | Unverified | Unverified | Unverified | Unverified |
-| SSH agent | Yes | Yes | Premium³² | Not found | Not found | Yes | No³³ |
-| Post-quantum SSH keys | Yes³⁴ | No³⁵ | Not found | Not found | Not found | No³⁶ | Not found |
-| PGP key generation | Yes³⁷ | Not found | Not found | Not found | Not found | Not found | Not found |
-| **Encryption** |  |  |  |  |  |  |  |
-| Vault encryption | XChaCha20-Poly1305³⁸ | AES-256³⁹ | AES-256-GCM | XChaCha20 | AES-256 | AES-256-GCM | AES-256 |
-| Key derivation | Argon2id⁴⁰ | PBKDF2 or Argon2id | bcrypt | Argon2id | Argon2d | PBKDF2⁴¹ | PBKDF2 |
-| Vault tamper detection | Yes⁴² | See note⁴³ | Unverified | Unverified | See note⁴³ | Unverified | See note⁴³ |
-| **Sharing** |  |  |  |  |  |  |  |
-| Password sharing | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| Sharing on free plan | Yes | 1 person⁴⁴ | 2 people⁴⁵ | No⁴⁶ | No free plan | No free plan | One-to-one |
-| Sharing encryption | X25519 + ML-KEM-768⁴⁷ | RSA-2048 | Curve25519 | X25519 | RSA-2048 | RSA-2048 | RSA-2048 |
-| Contact verification | Code or QR | Organizations⁴⁸ | Unverified⁴⁹ | Unverified | See note⁴³ | Unverified | See note⁴³ |
+| Feature                |        Passky         |           Bitwarden            | Proton Pass  |     NordPass     |    Dashlane     |  1Password   |     LastPass     |
+| ---------------------- | :-------------------: | :----------------------------: | :----------: | :--------------: | :-------------: | :----------: | :--------------: |
+| **Price**              |                       |                                |              |                  |                 |              |                  |
+| Premium price          |       €2.00/mo        |            €1.53/mo            |   €2.99/mo   |     €2.99/mo     |    €3.93/mo     |   €3.65/mo   |     €2.90/mo     |
+| Free plan              |     100 passwords     |           Unlimited            |  Unlimited   |       Yes¹       |       No²       |     No³      |  1 device type⁴  |
+| **Location**           |                       |                                |              |                  |                 |              |                  |
+| Company based in       |     Slovenia (EU)     |              USA⁵              | Switzerland⁶ | Lithuania (EU)⁷  | USA and France⁸ |   Canada⁹    |      USA¹⁰       |
+| Data stored in Europe  |         Yes¹¹         |             Yes¹²              |    Yes¹³     | Business plans¹⁴ |      Yes¹⁵      |    Yes¹⁶     | Business plans¹⁷ |
+| **Openness**           |                       |                                |              |                  |                 |              |                  |
+| Open source            |          Yes          |              Yes               |     Yes      |    Not found     |    Partial¹⁸    |  Not found   |    Not found     |
+| Self-hosting           |          Yes          | Paid features need a license¹⁹ |  Not found   |    Not found     |    Not found    |  Not found   |    Not found     |
+| **Features**           |                       |                                |              |                  |                 |              |                  |
+| Linux app              |          Yes          |              Yes               |     Yes      |       Yes        |    Not found    |     Yes      |    Not found     |
+| Passkeys               |          Yes          |              Yes               |     Yes      |       Yes        |       Yes       |     Yes      |       Yes        |
+| SSO reminders          |          Yes          |          Requested²⁰           |  Unverified  |    Unverified    |   Unverified    |    Yes²¹     |       No²²       |
+| Authenticator codes    |          Yes          |            Premium             |   Premium    |     Premium      |       Yes       |     Yes      | Business plans²³ |
+| Password health        |          Yes          |           Premium²⁴            |     Yes      |    Premium²⁵     |       Yes       |     Yes      |    Premium²⁶     |
+| Custom fields          |          Yes          |              Yes               |  Premium²⁷   |       Yes        |   Unverified    |     Yes      |       Yes        |
+| Security keys for 2FA  |          Yes          |              Yes               |     Yes      |       Yes        |   See note²⁸    |     Yes      |     Premium      |
+| IP-bound sessions      |         Yes²⁹         |              No³⁰              |  Unverified  |    Unverified    |   Unverified    |  Unverified  |    Unverified    |
+| Device-bound sessions  |         Yes³¹         |              No³⁰              |  Unverified  |    Unverified    |   Unverified    |  Unverified  |    Unverified    |
+| SSH agent              |          Yes          |              Yes               |  Premium³²   |    Not found     |    Not found    |     Yes      |       No³³       |
+| Post-quantum SSH keys  |         Yes³⁴         |              No³⁵              |  Not found   |    Not found     |    Not found    |     No³⁶     |    Not found     |
+| PGP key generation     |         Yes³⁷         |           Not found            |  Not found   |    Not found     |    Not found    |  Not found   |    Not found     |
+| **Encryption**         |                       |                                |              |                  |                 |              |                  |
+| Vault encryption       | XChaCha20-Poly1305³⁸  |           AES-256³⁹            | AES-256-GCM  |    XChaCha20     |     AES-256     | AES-256-GCM  |     AES-256      |
+| Key derivation         |      Argon2id⁴⁰       |       PBKDF2 or Argon2id       |    bcrypt    |     Argon2id     |     Argon2d     |   PBKDF2⁴¹   |      PBKDF2      |
+| Vault tamper detection |         Yes⁴²         |           See note⁴³           |  Unverified  |    Unverified    |   See note⁴³    |  Unverified  |    See note⁴³    |
+| **Sharing**            |                       |                                |              |                  |                 |              |                  |
+| Password sharing       |          Yes          |              Yes               |     Yes      |       Yes        |       Yes       |     Yes      |       Yes        |
+| Sharing on free plan   |          Yes          |           1 person⁴⁴           |  2 people⁴⁵  |       No⁴⁶       |  No free plan   | No free plan |    One-to-one    |
+| Sharing encryption     | X25519 + ML-KEM-768⁴⁷ |            RSA-2048            |  Curve25519  |      X25519      |    RSA-2048     |   RSA-2048   |     RSA-2048     |
+| Contact verification   |      Code or QR       |        Organizations⁴⁸         | Unverified⁴⁹ |    Unverified    |   See note⁴³    |  Unverified  |    See note⁴³    |
 
 Personal plans, price per month with yearly billing, without first-year discounts, in EUR as listed for EU visitors. Bitwarden bills only in USD, so its $1.65 is converted at the ECB rate of 4 December 2026.
 

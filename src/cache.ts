@@ -30,7 +30,8 @@ export interface AccountSessionWrite {
 }
 
 export const MAX_ACCOUNT_SESSIONS = 32;
-const ACCOUNT_SESSION_INDEX_TTL = 12 * 60 * 60;
+/** The list of an account's sessions must outlast the longest session (src/api/session-store.ts), or sign out everywhere misses some. */
+export const ACCOUNT_SESSION_INDEX_TTL = 31 * 24 * 60 * 60;
 
 const reserveSessionScript = `
 local index = KEYS[1]
@@ -279,6 +280,19 @@ export class Cache {
 			}
 		}
 		this.localReserveAccountSession(username, member, writes);
+	}
+
+	/**
+	 * Keeps the list of an account's sessions as long as a session in it is used. The list otherwise lasts from the last
+	 * sign in, and a session that outlived it would be missed by sign out everywhere.
+	 */
+	async keepAccountSessions(username: string): Promise<void> {
+		if (this.redis) {
+			await this.shared((redis) => redis.send("EXPIRE", [this.accountIndex(username), String(ACCOUNT_SESSION_INDEX_TTL)]));
+			return;
+		}
+		const entry = this.memory.get(this.accountIndex(username));
+		if (entry && entry.expiresAt > Date.now()) entry.expiresAt = Date.now() + ACCOUNT_SESSION_INDEX_TTL * 1000;
 	}
 
 	async accountSessions(username: string, allowLocalFallback = false): Promise<AccountSessionMember[]> {
